@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { ensureUserSeedRecords, getAuthenticatedContext } from '@/lib/supabase/auth';
+import {
+  ensureUserSeedRecords,
+  extractUserMetadataProfile,
+  getAuthenticatedContext,
+} from '@/lib/supabase/auth';
 import { computeWeeklyProductivityScore, isTaskOverdue } from '@/lib/utils/format';
 import { isGeminiConfigured } from '@/lib/env';
 
@@ -8,11 +12,8 @@ export async function GET() {
   if (ctx.errorResponse) return ctx.errorResponse;
   const { user, supabase } = ctx;
 
-  await ensureUserSeedRecords(
-    user.id,
-    user.email ?? '',
-    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : undefined
-  );
+  const { fullName, avatarUrl } = extractUserMetadataProfile(user);
+  await ensureUserSeedRecords(user.id, user.email ?? '', fullName, avatarUrl, supabase);
 
   const now = new Date();
   const startOfToday = new Date(now);

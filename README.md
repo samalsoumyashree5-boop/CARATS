@@ -92,10 +92,17 @@ Open your Supabase project's **SQL Editor** and execute the two migration files 
 
 1. [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) — Creates all 11 tables (`profiles`, `projects`, `tasks`, `events`, `notes`, `documents`, `conversations`, `messages`, `automations`, `notifications`, `user_preferences`), indexes, `updated_at` triggers, Row Level Security (RLS) policies, and new-user provisioning trigger.
 2. [`supabase/migrations/002_storage_and_cron.sql`](supabase/migrations/002_storage_and_cron.sql) — Creates the private `documents` Storage bucket with per-user folder RLS policies and includes an optional `pg_cron` snippet.
+3. [`supabase/migrations/003_oauth_profile_and_idempotency.sql`](supabase/migrations/003_oauth_profile_and_idempotency.sql) — Ensures idempotent workspace/automation provisioning and Google OAuth avatar/name metadata support.
 
 In Supabase **Authentication -> URL Configuration**, add:
 - Site URL: `http://localhost:3000` (and your production Vercel URL)
-- Redirect URL: `http://localhost:3000/auth/callback` (and `https://your-domain.vercel.app/auth/callback`)
+- Redirect URLs:
+  - `http://localhost:3000/auth/callback`
+  - `https://your-domain.vercel.app/auth/callback`
+
+To enable **Continue with Google**:
+1. Create an OAuth 2.0 Client ID in Google Cloud Console and add `https://<your-project-ref>.supabase.co/auth/v1/callback` as an Authorized Redirect URI.
+2. In Supabase **Authentication -> Providers -> Google**, enable Google and paste your Google Client ID and Client Secret.
 
 ### 4. Run Locally
 

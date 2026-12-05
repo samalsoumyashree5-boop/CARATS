@@ -1,32 +1,78 @@
-import { NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/env';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { ensureUserSeedRecords } from '@/lib/supabase/auth';
+import { ensureUserSeedRecords, extractUserMetadataProfile } from '@/lib/supabase/auth';
 
-export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+function resolveCallbackOrigin(request: NextRequest): string {
+  const { origin } = request.nextUrl;
+  if (process.env.NODE_ENV === 'development') {
+    return origin;
+  }
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const forwardedProto =
+    request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+  if (forwardedHost && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(forwardedHost)) {
+    return `${forwardedProto === 'http' ? 'http' : 'https'}://${forwardedHost}`;
+  }
+  return origin;
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get('code');
+  const oauthError = searchParams.get('error');
+  const oauthErrorDesc = searchParams.get('error_description');
   const nextRaw = searchParams.get('next') ?? '/dashboard';
   const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/dashboard';
+  const baseOrigin = resolveCallbackOrigin(request);
 
   if (!isSupabaseConfigured()) {
-    return NextResponse.redirect(`${origin}/login?error=supabase_not_configured`);
+    return NextResponse.redirect(`${baseOrigin}/login?error=supabase_not_configured`);
   }
 
-  if (code) {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error && data.user) {
-      await ensureUserSeedRecords(
-        data.user.id,
-        data.user.email ?? '',
-        typeof data.user.user_metadata?.full_name === 'string'
-          ? data.user.user_metadata.full_name
-          : undefined
-      );
-      return NextResponse.redirect(`${origin}${next}`);
+  if (oauthError) {
+    const reason = encodeURIComponent(oauthErrorDesc || oauthError);
+    return NextResponse.redirect(`${baseOrigin}/login?error=${reason}`);
+  }
+
+  if (!code) {
+    return NextResponse.redirect(`${baseOrigin}/login?error=missing_auth_code`);
+  }
+
+  const response = NextResponse.redirect(`${baseOrigin}${next}`);
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+        },
+      },
     }
+  );
+
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+  if (error || !data.user) {
+    const reason = encodeURIComponent(error?.message || 'auth_callback_failed');
+    return NextResponse.redirect(`${baseOrigin}/login?error=${reason}`);
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  const { fullName, avatarUrl } = extractUserMetadataProfile(data.user);
+  await ensureUserSeedRecords(
+    data.user.id,
+    data.user.email ?? '',
+    fullName,
+    avatarUrl,
+    supabase
+  );
+
+  return response;
 }
