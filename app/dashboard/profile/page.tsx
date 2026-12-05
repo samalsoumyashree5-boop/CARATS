@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Crown, Mail, Moon, Settings, ShieldCheck, Sun, UserCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -11,10 +11,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Profile, UserPreferences } from '@/types/database';
 
+function subscribeThemeStorage(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener('carats:theme-change', callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('carats:theme-change', callback);
+  };
+}
+
 export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
+  const isDark = useSyncExternalStore(
+    subscribeThemeStorage,
+    () => localStorage.getItem('carats:luxury-theme') === 'dark',
+    () => false
+  );
 
   useEffect(() => {
     fetch('/api/settings')
@@ -28,8 +42,9 @@ export default function ProfilePage() {
   }, []);
 
   async function toggleAppearance() {
-    const current = prefs?.theme === 'dark' || prefs?.theme === 'midnight' ? 'dark' : 'light';
-    const nextTheme = current === 'light' ? 'dark' : 'light';
+    const nextTheme = isDark ? 'light' : 'dark';
+    localStorage.setItem('carats:luxury-theme', nextTheme);
+    window.dispatchEvent(new CustomEvent('carats:theme-change'));
     const res = await fetch('/api/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -38,13 +53,6 @@ export default function ProfilePage() {
     if (res.ok) {
       const json = await res.json();
       setPrefs(json.preferences ?? prefs);
-      document.documentElement.setAttribute('data-theme', nextTheme);
-      if (nextTheme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      window.dispatchEvent(new CustomEvent('carats:theme-change', { detail: nextTheme }));
       toast.success(nextTheme === 'dark' ? 'Black Cherry Dark enabled' : 'Light Luxury enabled');
     }
   }
@@ -65,7 +73,6 @@ export default function ProfilePage() {
     .join('')
     .slice(0, 2)
     .toUpperCase();
-  const isDark = prefs?.theme === 'dark' || prefs?.theme === 'midnight';
 
   return (
     <div className="space-y-6 max-w-3xl">

@@ -225,5 +225,8 @@ export interface EnvConfigStatus {
   supabaseServiceConfigured: boolean;
   geminiConfigured: boolean;
   cronConfigured: boolean;
+  geminiModel?: string;
+  geminiFallbackModel?: string;
+  staleGeminiModelOverride?: string | null;
   missingVars: string[];
 }

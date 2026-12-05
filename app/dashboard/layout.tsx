@@ -31,10 +31,7 @@ async function AuthenticatedDashboardShell({ children }: { children: React.React
     redirect('/login');
   }
 
-  const { fullName, avatarUrl } = extractUserMetadataProfile(user);
-  await ensureUserSeedRecords(user.id, user.email ?? '', fullName, avatarUrl, supabase);
-
-  const [profileRes, prefsRes, notifRes] = await Promise.all([
+  const [initialProfileRes, initialPrefsRes, notifRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase.from('user_preferences').select('*').eq('user_id', user.id).maybeSingle(),
     supabase
@@ -45,10 +42,24 @@ async function AuthenticatedDashboardShell({ children }: { children: React.React
       .limit(15),
   ]);
 
+  let profile = initialProfileRes.data ?? null;
+  let preferences = initialPrefsRes.data ?? null;
+
+  if (!profile || !preferences) {
+    const { fullName, avatarUrl } = extractUserMetadataProfile(user);
+    await ensureUserSeedRecords(user.id, user.email ?? '', fullName, avatarUrl, supabase);
+    const [seededProfile, seededPrefs] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      supabase.from('user_preferences').select('*').eq('user_id', user.id).maybeSingle(),
+    ]);
+    profile = seededProfile.data ?? null;
+    preferences = seededPrefs.data ?? null;
+  }
+
   return (
     <DashboardShellClient
-      profile={profileRes.data ?? null}
-      preferences={prefsRes.data ?? null}
+      profile={profile}
+      preferences={preferences}
       initialNotifications={notifRes.data ?? []}
     >
       {children}
@@ -58,8 +69,8 @@ async function AuthenticatedDashboardShell({ children }: { children: React.React
 
 function DashboardShellSkeleton() {
   return (
-    <div className="min-h-screen bg-[#06070a] flex">
-      <div className="hidden md:block w-60 border-r border-white/[0.06] bg-[#080a10] p-4 space-y-3">
+    <div className="min-h-screen bg-[var(--background)] flex">
+      <div className="hidden md:block w-60 border-r border-[var(--border)] bg-[var(--surface-1)] p-4 space-y-3">
         <Skeleton className="h-9 w-36" />
         <div className="space-y-2 pt-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -70,7 +81,7 @@ function DashboardShellSkeleton() {
       <div className="flex-1 p-6 space-y-6">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-44 w-full" />
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />

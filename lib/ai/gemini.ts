@@ -8,9 +8,47 @@ import {
 } from '@google/genai';
 import { isGeminiConfigured } from '@/lib/env';
 
-export const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
-export const FALLBACK_GEMINI_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash-lite';
+export const DEFAULT_PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+const DEPRECATED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-preview-05-20',
+  'gemini-2.5-flash-preview-09-2025',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-1.5-flash',
+  'gemini-1.5-flash-8b',
+  'gemini-1.5-pro',
+  'gemini-1.0-pro',
+  'gemini-3-pro-preview',
+  'gemini-3.1-flash-lite-preview',
+]);
+
+export function resolveGeminiModels(): {
+  primary: string;
+  fallback: string;
+  staleEnvOverride: string | null;
+} {
+  const envPrimary = process.env.GEMINI_MODEL?.trim();
+  const envFallback = process.env.GEMINI_FALLBACK_MODEL?.trim();
+
+  const isStalePrimary = Boolean(envPrimary && DEPRECATED_GEMINI_MODELS.has(envPrimary));
+  const isStaleFallback = Boolean(envFallback && DEPRECATED_GEMINI_MODELS.has(envFallback));
+
+  if (isStalePrimary) {
+    console.warn(
+      `[CARATS AI] Ignoring deprecated GEMINI_MODEL env override ("${envPrimary}"); using "${DEFAULT_PRIMARY_GEMINI_MODEL}".`
+    );
+  }
+
+  return {
+    primary: envPrimary && !isStalePrimary ? envPrimary : DEFAULT_PRIMARY_GEMINI_MODEL,
+    fallback: envFallback && !isStaleFallback ? envFallback : DEFAULT_FALLBACK_GEMINI_MODEL,
+    staleEnvOverride: isStalePrimary ? envPrimary! : null,
+  };
+}
 
 export function getGeminiClient(): GoogleGenAI {
   if (!isGeminiConfigured()) {
@@ -51,10 +89,11 @@ export async function generateContentWithFallback({
   config?: GenerateContentConfig;
 }): Promise<{ response: GenerateContentResponse; modelUsed: string }> {
   const ai = getGeminiClient();
+  const { primary, fallback } = resolveGeminiModels();
 
-  const candidates = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL])).filter(
-    Boolean
-  );
+  const candidates = Array.from(
+    new Set([primary, DEFAULT_PRIMARY_GEMINI_MODEL, fallback, DEFAULT_FALLBACK_GEMINI_MODEL])
+  ).filter(Boolean);
 
   // Strip deprecated sampling parameters for Gemini 3.5+ / 3.8 compatibility
   const cleanConfig: GenerateContentConfig | undefined = config
@@ -83,18 +122,15 @@ export async function generateContentWithFallback({
         lastError = err;
         const status = getHttpStatus(err);
 
-        // Auth/bad-request issues won't succeed on retry or fallback
         if (status === 401 || status === 403) {
           throw err;
         }
 
-        // On transient rate-limit / server hiccup on first attempt, retry after brief backoff
         if ((status === 429 || status === 503 || status === 500) && attempt === 0) {
           await sleep(600);
           continue;
         }
 
-        // If 404 or still failing, break inner loop and try fallback model if available
         if (isRetryableOrFallbackError(err)) {
           break;
         }
@@ -183,7 +219,7 @@ export function normalizeGeminiError(error: unknown): {
     return {
       code: 'AI_MODEL_UNAVAILABLE',
       message:
-        'The configured Gemini model could not be reached. Ensure GEMINI_MODEL is set to gemini-3.8-flash or gemini-3.5-flash-lite.',
+        'The configured Gemini model could not be reached. Ensure GEMINI_MODEL is set to gemini-3.8-flash (fallback gemini-3.5-flash-lite).',
       status: 503,
     };
   }

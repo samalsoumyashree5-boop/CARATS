@@ -57,8 +57,9 @@ export function SettingsClient() {
           setTimezone(json.profile.timezone || 'UTC');
         }
         if (json.preferences) {
-          const prefTheme = json.preferences.theme;
-          setTheme(prefTheme === 'dark' || prefTheme === 'midnight' ? 'dark' : 'light');
+          const storedTheme =
+            typeof window !== 'undefined' ? localStorage.getItem('carats:luxury-theme') : null;
+          setTheme(storedTheme === 'dark' ? 'dark' : 'light');
           setWorkStartHour(json.preferences.work_start_hour ?? 9);
           setWorkEndHour(json.preferences.work_end_hour ?? 18);
           setFocusBlock(json.preferences.preferred_focus_block ?? 90);
@@ -101,13 +102,14 @@ export function SettingsClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to save settings');
 
+      localStorage.setItem('carats:luxury-theme', theme);
       document.documentElement.setAttribute('data-theme', theme);
       if (theme === 'dark') {
         document.documentElement.classList.add('dark');
       } else {
         document.documentElement.classList.remove('dark');
       }
-      window.dispatchEvent(new CustomEvent('carats:theme-change', { detail: theme }));
+      window.dispatchEvent(new CustomEvent('carats:theme-change'));
       toast.success('Settings & workspace preferences saved');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save settings');
@@ -299,7 +301,9 @@ export function SettingsClient() {
             {
               name: 'Google Gemini AI Engine',
               ok: integrations?.geminiConfigured ?? false,
-              detail: 'GEMINI_API_KEY (server-only)',
+              detail: `Primary: ${integrations?.geminiModel || 'gemini-3.8-flash'} · Fallback: ${
+                integrations?.geminiFallbackModel || 'gemini-3.5-flash-lite'
+              }`,
             },
             {
               name: 'Supabase Service Role (Cron)',
@@ -334,6 +338,11 @@ export function SettingsClient() {
             </div>
           ))}
         </CardContent>
+        {integrations?.staleGeminiModelOverride && (
+          <div className="mx-5 mb-5 rounded-xl border border-[var(--warning)]/35 bg-[var(--warning)]/10 p-3 text-xs text-[var(--warning)]">
+            Deprecated environment variable detected: <code>GEMINI_MODEL=&quot;{integrations.staleGeminiModelOverride}&quot;</code>. CARATS is automatically routing requests to <code>{integrations.geminiModel}</code> with <code>{integrations.geminiFallbackModel}</code> fallback, and you should update <code>GEMINI_MODEL</code> in Vercel / <code>.env.local</code> to <code>gemini-3.8-flash</code>.
+          </div>
+        )}
       </Card>
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4 text-xs text-[var(--muted-foreground)] flex items-center gap-2.5">

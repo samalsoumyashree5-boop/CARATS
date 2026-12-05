@@ -46,7 +46,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { GlobalSearchModal } from '@/components/dashboard/global-search-modal';
 import { QuickAddModal } from '@/components/dashboard/quick-add-modal';
-import type { Notification, Profile, ThemeMode, UserPreferences } from '@/types/database';
+import type { Notification, Profile, UserPreferences } from '@/types/database';
 import { formatRelativeTime } from '@/lib/utils/format';
 
 const PRIMARY_NAV_ITEMS = [
@@ -76,9 +76,17 @@ function subscribeSidebarStorage(callback: () => void) {
   };
 }
 
-function normalizeResolvedTheme(mode?: ThemeMode | null): 'light' | 'dark' {
-  if (mode === 'dark' || mode === 'midnight') return 'dark';
-  return 'light';
+function subscribeThemeStorage(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener('carats:theme-change', callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener('carats:theme-change', callback);
+  };
+}
+
+function getClientThemeSnapshot(): 'light' | 'dark' {
+  return localStorage.getItem('carats:luxury-theme') === 'dark' ? 'dark' : 'light';
 }
 
 interface DashboardShellClientProps {
@@ -90,16 +98,22 @@ interface DashboardShellClientProps {
 
 export function DashboardShellClient({
   profile,
-  preferences,
+  preferences: _preferences,
   initialNotifications,
   children,
 }: DashboardShellClientProps) {
+  void _preferences;
   const pathname = usePathname();
   const router = useRouter();
   const collapsed = useSyncExternalStore(
     subscribeSidebarStorage,
     () => localStorage.getItem('carats:sidebar-collapsed') === 'true',
     () => false
+  );
+  const theme = useSyncExternalStore(
+    subscribeThemeStorage,
+    getClientThemeSnapshot,
+    () => 'light' as const
   );
   const todayStr = useSyncExternalStore(
     emptySubscribe,
@@ -110,9 +124,6 @@ export function DashboardShellClient({
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    normalizeResolvedTheme(preferences?.theme)
-  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -133,15 +144,6 @@ export function DashboardShellClient({
       document.documentElement.classList.remove('dark');
     }
   }, [theme]);
-
-  useEffect(() => {
-    const onThemeSync = (e: Event) => {
-      const detail = (e as CustomEvent<ThemeMode>).detail;
-      setTheme(normalizeResolvedTheme(detail));
-    };
-    window.addEventListener('carats:theme-change', onThemeSync);
-    return () => window.removeEventListener('carats:theme-change', onThemeSync);
-  }, []);
 
   useEffect(() => {
     async function refreshNotifications() {
@@ -168,7 +170,8 @@ export function DashboardShellClient({
 
   async function cycleTheme() {
     const nextTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(nextTheme);
+    localStorage.setItem('carats:luxury-theme', nextTheme);
+    window.dispatchEvent(new CustomEvent('carats:theme-change'));
     try {
       await fetch('/api/settings', {
         method: 'PATCH',
@@ -250,7 +253,7 @@ export function DashboardShellClient({
           subtle ? 'text-[11px]' : 'text-xs',
           isMini && 'justify-center px-2',
           active
-            ? 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/25 shadow-[0_8px_20px_-14px_rgba(84,19,38,0.45)]'
+            ? 'bg-[#821E3B] text-[#F8F3EF] border-[#821E3B] shadow-[0_8px_20px_-10px_rgba(130,30,59,0.55)]'
             : subtle
               ? 'text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] border-transparent'
               : 'text-[var(--foreground)]/80 hover:bg-[var(--secondary)] hover:text-[var(--foreground)] border-transparent'
@@ -259,7 +262,7 @@ export function DashboardShellClient({
         <Icon
           className={cn(
             'h-4 w-4 shrink-0',
-            active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
+            active ? 'text-[#F8F3EF]' : 'text-[var(--muted-foreground)]'
           )}
         />
         {!isMini && <span>{item.label}</span>}
