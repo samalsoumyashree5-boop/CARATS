@@ -21,10 +21,11 @@ import {
   Menu,
   Moon,
   NotebookPen,
-  Palette,
   Plus,
   Search,
   Settings,
+  Sun,
+  UserCircle2,
   Workflow,
   X,
 } from 'lucide-react';
@@ -45,15 +46,18 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { GlobalSearchModal } from '@/components/dashboard/global-search-modal';
 import { QuickAddModal } from '@/components/dashboard/quick-add-modal';
-import type { Notification, Profile, UserPreferences } from '@/types/database';
+import type { Notification, Profile, ThemeMode, UserPreferences } from '@/types/database';
 import { formatRelativeTime } from '@/lib/utils/format';
 
-const NAV_ITEMS = [
+const PRIMARY_NAV_ITEMS = [
   { label: 'Overview', href: '/dashboard', icon: LayoutDashboard },
   { label: 'My Tasks', href: '/dashboard/tasks', icon: CheckSquare },
   { label: 'AI Assistant', href: '/dashboard/assistant', icon: Bot },
   { label: 'Calendar', href: '/dashboard/calendar', icon: Calendar },
   { label: 'Projects', href: '/dashboard/projects', icon: FolderKanban },
+] as const;
+
+const SECONDARY_NAV_ITEMS = [
   { label: 'Smart Notes', href: '/dashboard/notes', icon: NotebookPen },
   { label: 'Documents', href: '/dashboard/documents', icon: FileText },
   { label: 'Analytics', href: '/dashboard/analytics', icon: BarChart3 },
@@ -70,6 +74,11 @@ function subscribeSidebarStorage(callback: () => void) {
     window.removeEventListener('storage', callback);
     window.removeEventListener('carats:sidebar-change', callback);
   };
+}
+
+function normalizeResolvedTheme(mode?: ThemeMode | null): 'light' | 'dark' {
+  if (mode === 'dark' || mode === 'midnight') return 'dark';
+  return 'light';
 }
 
 interface DashboardShellClientProps {
@@ -101,8 +110,8 @@ export function DashboardShellClient({
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>(initialNotifications);
-  const [theme, setTheme] = useState<'dark' | 'midnight' | 'system'>(
-    preferences?.theme ?? 'dark'
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    normalizeResolvedTheme(preferences?.theme)
   );
 
   useEffect(() => {
@@ -117,11 +126,22 @@ export function DashboardShellClient({
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute(
-      'data-theme',
-      theme === 'midnight' ? 'midnight' : 'dark'
-    );
+    document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   }, [theme]);
+
+  useEffect(() => {
+    const onThemeSync = (e: Event) => {
+      const detail = (e as CustomEvent<ThemeMode>).detail;
+      setTheme(normalizeResolvedTheme(detail));
+    };
+    window.addEventListener('carats:theme-change', onThemeSync);
+    return () => window.removeEventListener('carats:theme-change', onThemeSync);
+  }, []);
 
   useEffect(() => {
     async function refreshNotifications() {
@@ -147,7 +167,7 @@ export function DashboardShellClient({
   }
 
   async function cycleTheme() {
-    const nextTheme = theme === 'dark' ? 'midnight' : 'dark';
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(nextTheme);
     try {
       await fetch('/api/settings', {
@@ -155,7 +175,9 @@ export function DashboardShellClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ theme: nextTheme }),
       });
-      toast.success(`Theme switched to ${nextTheme === 'midnight' ? 'Midnight Slate' : 'Deep Obsidian'}`);
+      toast.success(
+        nextTheme === 'dark' ? 'Switched to Black Cherry Dark' : 'Switched to Light Luxury'
+      );
     } catch {
       // client state still applies
     }
@@ -192,7 +214,7 @@ export function DashboardShellClient({
   }
 
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const displayName = profile?.full_name || profile?.email?.split('@')[0] || 'Operator';
+  const displayName = profile?.full_name || profile?.email?.split('@')[0] || 'CARATS Member';
   const initials = displayName
     .split(' ')
     .map((p) => p[0])
@@ -202,19 +224,57 @@ export function DashboardShellClient({
 
   const tierLabel =
     profile?.subscription_tier === 'team'
-      ? 'Team Plan'
+      ? 'Studio Plan'
       : profile?.subscription_tier === 'starter'
-        ? 'Starter'
-        : 'Pro Plan';
+        ? 'Personal Plan'
+        : 'CARATS Plus';
+
+  const renderNavLink = (
+    item: { label: string; href: string; icon: React.ComponentType<{ className?: string }> },
+    isMini: boolean,
+    isMobile: boolean,
+    subtle = false
+  ) => {
+    const Icon = item.icon;
+    const active =
+      item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href);
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => isMobile && setMobileMenuOpen(false)}
+        title={isMini ? item.label : undefined}
+        className={cn(
+          'flex items-center gap-3 rounded-xl px-3 py-2 font-medium transition-all border',
+          subtle ? 'text-[11px]' : 'text-xs',
+          isMini && 'justify-center px-2',
+          active
+            ? 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/25 shadow-[0_8px_20px_-14px_rgba(84,19,38,0.45)]'
+            : subtle
+              ? 'text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] border-transparent'
+              : 'text-[var(--foreground)]/80 hover:bg-[var(--secondary)] hover:text-[var(--foreground)] border-transparent'
+        )}
+      >
+        <Icon
+          className={cn(
+            'h-4 w-4 shrink-0',
+            active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
+          )}
+        />
+        {!isMini && <span>{item.label}</span>}
+      </Link>
+    );
+  };
 
   const sidebarContent = (isMobile = false) => {
     const isMini = collapsed && !isMobile;
     return (
-      <div className="flex h-full flex-col justify-between bg-[#080a10] border-r border-white/[0.07]">
-        <div>
+      <div className="flex h-full flex-col justify-between bg-[var(--surface-1)] border-r border-[var(--border)]">
+        <div className="overflow-y-auto">
           <div
             className={cn(
-              'flex h-16 items-center border-b border-white/[0.06] px-4',
+              'flex h-16 items-center border-b border-[var(--border)] px-4',
               isMini ? 'justify-center' : 'justify-between'
             )}
           >
@@ -224,7 +284,7 @@ export function DashboardShellClient({
                 type="button"
                 onClick={toggleCollapsed}
                 aria-label={isMini ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                className="rounded-lg p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] cursor-pointer"
               >
                 {isMini ? (
                   <ChevronRight className="h-4 w-4" />
@@ -238,7 +298,7 @@ export function DashboardShellClient({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                className="rounded-lg p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -246,57 +306,41 @@ export function DashboardShellClient({
           </div>
 
           <nav className="p-2.5 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active =
-                item.href === '/dashboard'
-                  ? pathname === '/dashboard'
-                  : pathname.startsWith(item.href);
+            {PRIMARY_NAV_ITEMS.map((item) => renderNavLink(item, isMini, isMobile, false))}
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => isMobile && setMobileMenuOpen(false)}
-                  title={isMini ? item.label : undefined}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-all',
-                    isMini && 'justify-center px-2',
-                    active
-                      ? 'bg-gradient-to-r from-blue-600/20 to-violet-600/15 text-white border border-blue-500/30 shadow-[0_0_20px_-8px_rgba(59,130,246,0.7)]'
-                      : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100 border border-transparent'
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      'h-4 w-4 shrink-0',
-                      active ? 'text-blue-400' : 'text-zinc-400'
-                    )}
-                  />
-                  {!isMini && <span>{item.label}</span>}
-                </Link>
-              );
-            })}
+            <div className="pt-3 pb-1">
+              {!isMini ? (
+                <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]/75">
+                  More Tools
+                </p>
+              ) : (
+                <div className="mx-2 border-t border-[var(--border)]" />
+              )}
+            </div>
+
+            {SECONDARY_NAV_ITEMS.map((item) => renderNavLink(item, isMini, isMobile, true))}
           </nav>
         </div>
 
-        {/* Bottom Profile, Subscription, Theme & Logout */}
-        <div className="border-t border-white/[0.06] p-3 space-y-2.5">
+        {/* Bottom Profile, Plan, Theme & Logout */}
+        <div className="border-t border-[var(--border)] p-3 space-y-2.5">
           {!isMini && (
-            <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
               <div className="flex items-center gap-2">
-                <Crown className="h-3.5 w-3.5 text-cyan-400" />
-                <span className="text-[11px] font-medium text-zinc-200">{tierLabel}</span>
+                <Crown className="h-3.5 w-3.5 text-[#C6A36B]" />
+                <span className="text-[11px] font-medium text-[var(--foreground)]">{tierLabel}</span>
               </div>
-              <Badge variant="cyan" className="text-[10px] px-2 py-0">
+              <Badge variant="gold" className="text-[10px] px-2 py-0">
                 Active
               </Badge>
             </div>
           )}
 
-          <div
+          <Link
+            href="/dashboard/profile"
+            onClick={() => isMobile && setMobileMenuOpen(false)}
             className={cn(
-              'flex items-center gap-2.5 rounded-xl px-2 py-1.5',
+              'flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-[var(--secondary)] transition-colors',
               isMini && 'justify-center px-0'
             )}
           >
@@ -306,11 +350,15 @@ export function DashboardShellClient({
             </Avatar>
             {!isMini && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-white">{displayName}</p>
-                <p className="truncate text-[10px] text-zinc-500">{profile?.email}</p>
+                <p className="truncate text-xs font-medium text-[var(--foreground)]">
+                  {displayName}
+                </p>
+                <p className="truncate text-[10px] text-[var(--muted-foreground)]">
+                  {profile?.email}
+                </p>
               </div>
             )}
-          </div>
+          </Link>
 
           <div className={cn('flex items-center gap-1.5', isMini && 'flex-col')}>
             <Button
@@ -318,15 +366,15 @@ export function DashboardShellClient({
               variant="ghost"
               size="sm"
               onClick={cycleTheme}
-              title="Toggle workspace theme"
+              title="Toggle Light / Dark theme"
               className={cn('flex-1 justify-start text-xs', isMini && 'w-full justify-center px-0')}
             >
-              {theme === 'midnight' ? (
-                <Moon className="h-3.5 w-3.5 text-blue-400" />
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5 text-[#C6A36B]" />
               ) : (
-                <Palette className="h-3.5 w-3.5 text-violet-400" />
+                <Moon className="h-3.5 w-3.5 text-[var(--primary)]" />
               )}
-              {!isMini && <span>{theme === 'midnight' ? 'Midnight' : 'Obsidian'}</span>}
+              {!isMini && <span>{theme === 'dark' ? 'Light Luxury' : 'Dark Mode'}</span>}
             </Button>
             <Button
               type="button"
@@ -335,7 +383,7 @@ export function DashboardShellClient({
               onClick={handleLogout}
               title="Sign out"
               className={cn(
-                'text-xs text-zinc-400 hover:text-red-300',
+                'text-xs text-[var(--muted-foreground)] hover:text-[var(--danger)]',
                 isMini ? 'w-full justify-center px-0' : 'px-2.5'
               )}
             >
@@ -349,7 +397,7 @@ export function DashboardShellClient({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] flex">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
@@ -364,7 +412,7 @@ export function DashboardShellClient({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#260D17]/60 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative z-10 w-64 h-full">{sidebarContent(true)}</aside>
@@ -374,13 +422,13 @@ export function DashboardShellClient({
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Navigation */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.06] bg-[var(--bg-canvas)]/85 px-4 sm:px-6 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--background)]/90 px-4 sm:px-6 backdrop-blur-xl">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
-              className="md:hidden rounded-lg border border-white/10 p-2 text-zinc-300 hover:bg-white/[0.05]"
+              className="md:hidden rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-2 text-[var(--foreground)] hover:bg-[var(--secondary)]"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -388,13 +436,13 @@ export function DashboardShellClient({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex h-9 w-full max-w-sm items-center justify-between rounded-xl border border-white/[0.08] bg-[#0b0e15] px-3 text-xs text-zinc-400 hover:border-white/15 hover:text-zinc-200 transition-colors cursor-pointer"
+              className="flex h-9 w-full max-w-sm items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-1)] px-3 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)]/35 hover:text-[var(--foreground)] transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-                <span className="truncate">Search workspace...</span>
+                <Search className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Search tasks, plans, notes...</span>
               </span>
-              <kbd className="hidden sm:inline-block rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+              <kbd className="hidden sm:inline-block rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--foreground)]">
                 ⌘K
               </kbd>
             </button>
@@ -402,7 +450,7 @@ export function DashboardShellClient({
 
           <div className="flex items-center gap-2.5 shrink-0">
             {todayStr && (
-              <span className="hidden lg:inline-block text-xs text-zinc-400 font-mono mr-1">
+              <span className="hidden lg:inline-block text-xs text-[var(--muted-foreground)] font-mono mr-1">
                 {todayStr}
               </span>
             )}
@@ -418,33 +466,35 @@ export function DashboardShellClient({
                 <button
                   type="button"
                   aria-label="Notifications"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0b0e15] text-zinc-300 hover:bg-white/[0.06] hover:text-white cursor-pointer"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-1)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold text-white">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[10px] font-semibold text-[var(--primary-foreground)]">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-80 sm:w-96 p-0">
-                <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
-                  <span className="text-xs font-semibold text-white">Notifications</span>
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+                  <span className="text-xs font-semibold text-[var(--foreground)]">
+                    Notifications
+                  </span>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
-                      className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:text-blue-300 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--primary)] hover:underline cursor-pointer"
                     >
                       <CheckCheck className="h-3.5 w-3.5" />
                       Mark all read
                     </button>
                   )}
                 </div>
-                <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.06]">
+                <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border)]">
                   {notifications.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-zinc-500">
+                    <div className="py-8 text-center text-xs text-[var(--muted-foreground)]">
                       You&apos;re all caught up.
                     </div>
                   ) : (
@@ -457,20 +507,22 @@ export function DashboardShellClient({
                           if (n.action_url) router.push(n.action_url);
                         }}
                         className={cn(
-                          'w-full px-4 py-3 text-left hover:bg-white/[0.04] transition-colors cursor-pointer',
-                          !n.read && 'bg-blue-500/[0.04]'
+                          'w-full px-4 py-3 text-left hover:bg-[var(--secondary)]/60 transition-colors cursor-pointer',
+                          !n.read && 'bg-[var(--primary)]/[0.05]'
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-white truncate">
+                          <span className="text-xs font-medium text-[var(--foreground)] truncate">
                             {n.title}
                           </span>
                           {!n.read && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0" />
                           )}
                         </div>
-                        <p className="mt-1 text-[11px] text-zinc-400 line-clamp-2">{n.message}</p>
-                        <p className="mt-1 text-[10px] text-zinc-500">
+                        <p className="mt-1 text-[11px] text-[var(--muted-foreground)] line-clamp-2">
+                          {n.message}
+                        </p>
+                        <p className="mt-1 text-[10px] text-[var(--muted-foreground)]/75">
                           {formatRelativeTime(n.created_at)}
                         </p>
                       </button>
@@ -486,7 +538,7 @@ export function DashboardShellClient({
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className="rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer"
+                  className="rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/45 cursor-pointer"
                 >
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={profile?.avatar_url ?? undefined} alt={displayName} />
@@ -496,24 +548,35 @@ export function DashboardShellClient({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <div className="px-2.5 py-2">
-                  <p className="text-xs font-medium text-white">{displayName}</p>
-                  <p className="text-[11px] text-zinc-400">{profile?.email}</p>
+                  <p className="text-xs font-semibold text-[var(--foreground)]">{displayName}</p>
+                  <p className="text-[11px] text-[var(--muted-foreground)]">{profile?.email}</p>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push('/dashboard/assistant')}>
-                  <Bot className="h-3.5 w-3.5 text-violet-400" />
+                  <Bot className="h-3.5 w-3.5 text-[var(--primary)]" />
                   AI Assistant
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push('/dashboard/profile')}>
+                  <UserCircle2 className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
+                  Profile
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
-                  <Settings className="h-3.5 w-3.5 text-zinc-400" />
-                  Settings & Preferences
+                  <Settings className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
+                  Settings &amp; Preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={cycleTheme}>
-                  <Palette className="h-3.5 w-3.5 text-cyan-400" />
-                  Switch Theme ({theme === 'midnight' ? 'Obsidian' : 'Midnight'})
+                  {theme === 'dark' ? (
+                    <Sun className="h-3.5 w-3.5 text-[#C6A36B]" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  )}
+                  Switch to {theme === 'dark' ? 'Light Luxury' : 'Black Cherry Dark'}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="text-red-300 focus:text-red-200">
+                <DropdownMenuItem
+                  onClick={handleLogout}
+                  className="text-[var(--danger)] focus:text-[var(--danger)]"
+                >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
                 </DropdownMenuItem>

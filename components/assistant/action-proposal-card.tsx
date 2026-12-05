@@ -88,24 +88,24 @@ export function ActionProposalCard({
   }
 
   return (
-    <div className="mt-3 rounded-2xl border border-violet-500/25 bg-[#0b0f18] p-4 space-y-3">
+    <div className="mt-3 rounded-2xl border border-[var(--primary)]/25 bg-[var(--surface-1)] p-4 space-y-3 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)]">
           <Sparkles className="h-3.5 w-3.5" />
           Proposed Workspace Action{actions.length > 1 ? 's' : ''} ({actions.length})
         </span>
-        {status === 'pending' && <Badge variant="amber">Awaiting Confirmation</Badge>}
+        {status === 'pending' && <Badge variant="amber">Awaiting Approval</Badge>}
         {status === 'executed' && (
           <Badge variant="emerald">
-            <CheckCircle2 className="h-3 w-3" /> Executed
+            <CheckCircle2 className="h-3 w-3" /> Approved &amp; Saved
           </Badge>
         )}
         {status === 'rejected' && (
           <Badge variant="neutral">
-            <XCircle className="h-3 w-3" /> Cancelled
+            <XCircle className="h-3 w-3" /> Dismissed
           </Badge>
         )}
-        {status === 'failed' && <Badge variant="red">Execution Failed</Badge>}
+        {status === 'failed' && <Badge variant="urgent">Execution Failed</Badge>}
       </div>
 
       <div className="space-y-2.5">
@@ -117,29 +117,33 @@ export function ActionProposalCard({
               key={action.id}
               className={`rounded-xl border p-3 space-y-2 ${
                 action.destructive
-                  ? 'border-red-500/30 bg-red-500/[0.05]'
-                  : 'border-white/[0.08] bg-white/[0.02]'
+                  ? 'border-[var(--danger)]/35 bg-[var(--danger)]/[0.06]'
+                  : 'border-[var(--border)] bg-[var(--surface-2)]/70'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-cyan-400">
+                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-1)] text-[var(--primary)]">
                     <Icon className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">{action.label}</p>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">{action.description}</p>
+                    <p className="text-xs font-semibold text-[var(--foreground)]">
+                      {action.label}
+                    </p>
+                    <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+                      {action.description}
+                    </p>
                   </div>
                 </div>
                 {action.destructive && (
-                  <Badge variant="red" className="shrink-0">
+                  <Badge variant="urgent" className="shrink-0">
                     <AlertTriangle className="h-3 w-3" /> Destructive
                   </Badge>
                 )}
               </div>
 
               {editing && status === 'pending' && (
-                <div className="pt-2 border-t border-white/[0.07] grid sm:grid-cols-2 gap-2.5">
+                <div className="pt-2 border-t border-[var(--border)] grid sm:grid-cols-2 gap-2.5">
                   {'title' in payload && (
                     <div className="space-y-1">
                       <Label className="text-[11px]">Title</Label>
@@ -160,7 +164,7 @@ export function ActionProposalCard({
                   )}
                   {'priority' in payload && (
                     <div className="space-y-1">
-                      <Label className="text-[11px]">Priority (low/medium/high/critical)</Label>
+                      <Label className="text-[11px]">Priority (low/medium/high/urgent)</Label>
                       <Input
                         value={String(payload.priority ?? 'medium')}
                         onChange={(e) => updatePayloadField(action.id, 'priority', e.target.value)}
@@ -224,15 +228,17 @@ export function ActionProposalCard({
       </div>
 
       {executionResults && executionResults.length > 0 && (
-        <div className="space-y-1 rounded-xl border border-white/[0.06] bg-[#07090e] p-2.5">
+        <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-2.5">
           {executionResults.map((res) => (
             <div key={res.actionId} className="flex items-center gap-2 text-[11px]">
               {res.ok ? (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)] shrink-0" />
               ) : (
-                <XCircle className="h-3.5 w-3.5 text-red-400 shrink-0" />
+                <XCircle className="h-3.5 w-3.5 text-[var(--danger)] shrink-0" />
               )}
-              <span className={res.ok ? 'text-emerald-200' : 'text-red-300'}>{res.message}</span>
+              <span className={res.ok ? 'text-[var(--success)]' : 'text-[var(--danger)]'}>
+                {res.message}
+              </span>
             </div>
           ))}
         </div>
@@ -242,7 +248,7 @@ export function ActionProposalCard({
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button size="sm" onClick={handleConfirm} disabled={busy}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-            {editing ? 'Save & Confirm' : 'Confirm'}
+            {editing ? 'Save & Approve' : 'Approve'}
           </Button>
           <Button
             size="sm"
@@ -255,7 +261,7 @@ export function ActionProposalCard({
           </Button>
           <Button size="sm" variant="ghost" onClick={handleCancel} disabled={busy}>
             <X className="h-3.5 w-3.5" />
-            Cancel
+            Dismiss
           </Button>
         </div>
       )}

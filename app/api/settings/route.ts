@@ -68,10 +68,19 @@ export async function PATCH(request: Request) {
     }
 
     if (Object.keys(prefUpdates).length > 0) {
-      const { error } = await supabase
+      let { error } = await supabase
         .from('user_preferences')
         .update(prefUpdates)
         .eq('user_id', user.id);
+
+      if (error?.code === '23514' && prefUpdates.theme === 'light') {
+        const retry = await supabase
+          .from('user_preferences')
+          .update({ ...prefUpdates, theme: 'system' })
+          .eq('user_id', user.id);
+        error = retry.error;
+      }
+
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     }
 

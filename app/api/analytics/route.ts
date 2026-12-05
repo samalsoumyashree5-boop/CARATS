@@ -88,10 +88,10 @@ export async function GET(request: Request) {
   );
 
   const statusBreakdown = [
-    { name: 'Completed', value: completedCount, color: '#10b981' },
-    { name: 'In Progress', value: inProgressCount, color: '#3b82f6' },
-    { name: 'Pending', value: pendingOnTrackCount, color: '#8b5cf6' },
-    { name: 'Overdue', value: overdueCount, color: '#ef4444' },
+    { name: 'Completed', value: completedCount, color: '#2E6F54' },
+    { name: 'In Progress', value: inProgressCount, color: '#821E3B' },
+    { name: 'Pending', value: pendingOnTrackCount, color: '#C6A36B' },
+    { name: 'Overdue', value: overdueCount, color: '#991B1B' },
   ].filter((item) => item.value > 0);
 
   const projectProgress = projects.map((p) => {

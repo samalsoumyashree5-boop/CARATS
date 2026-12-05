@@ -49,12 +49,14 @@ export function ForgotPasswordForm() {
   if (sentTo) {
     return (
       <div className="space-y-4 text-center py-3">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)]/12 border border-[var(--primary)]/25 text-[var(--primary)]">
           <CheckCircle2 className="h-6 w-6" />
         </div>
-        <h3 className="text-base font-semibold text-white">Recovery email dispatched</h3>
-        <p className="text-xs text-zinc-400">
-          If an account exists for <span className="text-zinc-200">{sentTo}</span>, follow the
+        <h3 className="font-display text-lg font-semibold text-[var(--foreground)]">
+          Recovery email dispatched
+        </h3>
+        <p className="text-xs text-[var(--muted-foreground)]">
+          If an account exists for <span className="font-medium text-[var(--foreground)]">{sentTo}</span>, follow the
           recovery link inside to set a new password.
         </p>
         <Button asChild variant="secondary" className="w-full">
@@ -71,11 +73,11 @@ export function ForgotPasswordForm() {
         <Input
           id="email"
           type="email"
-          placeholder="jordan@company.com"
+          placeholder="you@domain.com"
           {...form.register('email')}
         />
         {form.formState.errors.email && (
-          <p className="text-xs text-red-400">{form.formState.errors.email.message}</p>
+          <p className="text-xs text-[var(--danger)]">{form.formState.errors.email.message}</p>
         )}
       </div>
 
@@ -84,9 +86,9 @@ export function ForgotPasswordForm() {
         Send Recovery Link
       </Button>
 
-      <p className="text-center text-xs text-zinc-400">
+      <p className="text-center text-xs text-[var(--muted-foreground)]">
         Remembered your password?{' '}
-        <Link href="/login" className="text-blue-400 hover:text-blue-300 font-medium">
+        <Link href="/login" className="text-[var(--primary)] hover:underline font-semibold">
           Sign in
         </Link>
       </p>

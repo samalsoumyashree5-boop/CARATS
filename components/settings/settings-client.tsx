@@ -29,7 +29,7 @@ export function SettingsClient() {
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('');
   const [timezone, setTimezone] = useState('UTC');
-  const [theme, setTheme] = useState<'dark' | 'midnight' | 'system'>('dark');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [workStartHour, setWorkStartHour] = useState(9);
   const [workEndHour, setWorkEndHour] = useState(18);
   const [focusBlock, setFocusBlock] = useState(90);
@@ -57,7 +57,8 @@ export function SettingsClient() {
           setTimezone(json.profile.timezone || 'UTC');
         }
         if (json.preferences) {
-          setTheme(json.preferences.theme || 'dark');
+          const prefTheme = json.preferences.theme;
+          setTheme(prefTheme === 'dark' || prefTheme === 'midnight' ? 'dark' : 'light');
           setWorkStartHour(json.preferences.work_start_hour ?? 9);
           setWorkEndHour(json.preferences.work_end_hour ?? 18);
           setFocusBlock(json.preferences.preferred_focus_block ?? 90);
@@ -84,7 +85,7 @@ export function SettingsClient() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          full_name: fullName.trim() || 'Operator',
+          full_name: fullName.trim() || 'CARATS Member',
           role: role.trim() || null,
           timezone: timezone.trim() || 'UTC',
           theme,
@@ -100,11 +101,14 @@ export function SettingsClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed to save settings');
 
-      document.documentElement.setAttribute(
-        'data-theme',
-        theme === 'midnight' ? 'midnight' : 'dark'
-      );
-      toast.success('Settings & AI preferences updated');
+      document.documentElement.setAttribute('data-theme', theme);
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      window.dispatchEvent(new CustomEvent('carats:theme-change', { detail: theme }));
+      toast.success('Settings & workspace preferences saved');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save settings');
     } finally {
@@ -125,9 +129,12 @@ export function SettingsClient() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
-        <p className="text-xs text-zinc-400 mt-1">
-          Configure your profile, scheduling hours, AI behavior, theme, and inspect service health.
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)]">
+          Settings
+        </h1>
+        <p className="text-xs text-[var(--muted-foreground)] mt-1">
+          Configure your workspace profile, daily schedule hours, theme appearance, and system
+          health.
         </p>
       </div>
 
@@ -135,10 +142,10 @@ export function SettingsClient() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base">Profile & Workspace Identity</CardTitle>
+              <CardTitle className="text-base">Profile &amp; Workspace Identity</CardTitle>
               <CardDescription>{profile?.email}</CardDescription>
             </div>
-            <Badge variant="cyan">
+            <Badge variant="gold">
               <Crown className="h-3 w-3" /> {profile?.subscription_tier || 'pro'} plan
             </Badge>
           </CardHeader>
@@ -152,7 +159,7 @@ export function SettingsClient() {
               <Input
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                placeholder="Product Engineer"
+                placeholder="Founder, Student, Designer..."
               />
             </div>
             <div className="space-y-1.5">
@@ -168,9 +175,9 @@ export function SettingsClient() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Scheduling & AI Operations Preferences</CardTitle>
+            <CardTitle className="text-base">Appearance, Schedule &amp; AI Preferences</CardTitle>
             <CardDescription>
-              Used by Gemini AI Assistant and Smart Calendar when proposing time blocks.
+              Personalize your workspace palette and how CARATS AI plans your focus blocks.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -206,46 +213,51 @@ export function SettingsClient() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Theme Surface</Label>
-                <Select value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
+                <Label>Theme Appearance</Label>
+                <Select value={theme} onValueChange={(v) => setTheme(v as 'light' | 'dark')}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="dark">Deep Obsidian</SelectItem>
-                    <SelectItem value="midnight">Midnight Slate</SelectItem>
-                    <SelectItem value="system">System Dark</SelectItem>
+                    <SelectItem value="light">Light Luxury (Warm Ivory)</SelectItem>
+                    <SelectItem value="dark">Black Cherry Dark</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4 pt-2">
-              <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#080a10] p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5">
                 <div>
-                  <p className="text-xs font-medium text-white">Daily Morning Briefing</p>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-xs font-medium text-[var(--foreground)]">
+                    Daily Morning Briefing
+                  </p>
+                  <p className="text-[11px] text-[var(--muted-foreground)]">
                     Briefing hour: {briefingHour}:00 UTC
                   </p>
                 </div>
                 <Switch checked={briefingEnabled} onCheckedChange={setBriefingEnabled} />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#080a10] p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5">
                 <div>
-                  <p className="text-xs font-medium text-white">AI Auto-Categorization</p>
-                  <p className="text-[11px] text-zinc-400">
-                    Suggest priorities & durations automatically
+                  <p className="text-xs font-medium text-[var(--foreground)]">
+                    AI Auto-Categorization
+                  </p>
+                  <p className="text-[11px] text-[var(--muted-foreground)]">
+                    Suggest priorities &amp; durations automatically
                   </p>
                 </div>
                 <Switch checked={autoCategorize} onCheckedChange={setAutoCategorize} />
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#080a10] p-3.5">
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5">
               <div>
-                <p className="text-xs font-medium text-white">Email Escalation Alerts</p>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-xs font-medium text-[var(--foreground)]">
+                  Email Escalation Alerts
+                </p>
+                <p className="text-[11px] text-[var(--muted-foreground)]">
                   Store preference for external notification delivery hooks
                 </p>
               </div>
@@ -254,7 +266,11 @@ export function SettingsClient() {
 
             <div className="flex justify-end">
               <Button type="submit" disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
                 Save Preferences
               </Button>
             </div>
@@ -266,11 +282,11 @@ export function SettingsClient() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Server className="h-4 w-4 text-cyan-400" />
-            System & Integration Diagnostics
+            <Server className="h-4 w-4 text-[var(--primary)]" />
+            System &amp; Integration Diagnostics
           </CardTitle>
           <CardDescription>
-            Live server-side verification of external services (credentials never exposed to client).
+            Server-side verification of connected services (keys remain strictly server-only).
           </CardDescription>
         </CardHeader>
         <CardContent className="grid sm:grid-cols-2 gap-3">
@@ -298,11 +314,13 @@ export function SettingsClient() {
           ].map((item) => (
             <div
               key={item.name}
-              className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#080a10] p-3.5"
+              className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5"
             >
               <div>
-                <p className="text-xs font-medium text-white">{item.name}</p>
-                <p className="text-[11px] font-mono text-zinc-500">{item.detail}</p>
+                <p className="text-xs font-medium text-[var(--foreground)]">{item.name}</p>
+                <p className="text-[11px] font-mono text-[var(--muted-foreground)]">
+                  {item.detail}
+                </p>
               </div>
               {item.ok ? (
                 <Badge variant="emerald">
@@ -318,9 +336,10 @@ export function SettingsClient() {
         </CardContent>
       </Card>
 
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-4 text-xs text-zinc-400 flex items-center gap-2.5">
-        <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-        Row-Level Security (RLS) isolates all 11 workspace tables to your authenticated Supabase user ID.
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/60 p-4 text-xs text-[var(--muted-foreground)] flex items-center gap-2.5">
+        <ShieldCheck className="h-4 w-4 text-[var(--success)] shrink-0" />
+        Row-Level Security (RLS) isolates all workspace tables strictly to your authenticated
+        account.
       </div>
     </div>
   );

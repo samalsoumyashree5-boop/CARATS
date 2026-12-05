@@ -1,45 +1,53 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Cormorant_Garamond, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: '--font-sans',
   subsets: ['latin'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const cormorant = Cormorant_Garamond({
+  variable: '--font-display',
+  weight: ['500', '600', '700'],
+  subsets: ['latin'],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-mono',
   subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: 'CARATS — Personal AI Operations Manager',
+    default: 'CARATS — Personal AI Task & Planning Workspace',
     template: '%s | CARATS',
   },
   description:
-    'One intelligent workspace. Your entire life, under control. AI-powered tasks, scheduling, projects, notes, document intelligence, and automations.',
+    'One intelligent workspace to organize your tasks, plan your days and turn your ambitions into action.',
+  icons: {
+    icon: '/carats-icon.svg',
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${plusJakarta.variable} ${cormorant.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-blue-500/30 selection:text-white">
+      <body className="min-h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#821E3B]/20 selection:text-[var(--text-primary)]">
         {children}
         <Toaster
-          theme="dark"
           position="bottom-right"
           toastOptions={{
             style: {
-              background: '#111520',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: '#f4f6fb',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-strong)',
+              color: 'var(--text-primary)',
             },
           }}
         />

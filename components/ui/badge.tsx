@@ -7,13 +7,24 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-blue-500/30 bg-blue-500/15 text-blue-300',
-        violet: 'border-violet-500/30 bg-violet-500/15 text-violet-300',
-        cyan: 'border-cyan-500/30 bg-cyan-500/15 text-cyan-300',
-        emerald: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300',
-        amber: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
-        red: 'border-red-500/30 bg-red-500/15 text-red-300',
-        neutral: 'border-white/10 bg-white/[0.06] text-zinc-300',
+        default:
+          'border-[#821E3B]/25 bg-[#821E3B]/10 text-[#541326] [data-theme=dark]:bg-[#821E3B]/30 [data-theme=dark]:text-[#F8F3EF]',
+        violet:
+          'border-[#B66A7C]/35 bg-[#B66A7C]/15 text-[#541326] [data-theme=dark]:text-[#E9D8D5]',
+        cyan:
+          'border-[#C6A36B]/40 bg-[#C6A36B]/14 text-[#541326] [data-theme=dark]:text-[#E9D8D5]',
+        emerald:
+          'border-emerald-700/25 bg-emerald-600/12 text-emerald-800 [data-theme=dark]:text-emerald-300',
+        amber:
+          'border-amber-700/25 bg-amber-600/12 text-amber-800 [data-theme=dark]:text-amber-300',
+        red:
+          'border-[#821E3B]/45 bg-[#821E3B]/15 text-[#821E3B] [data-theme=dark]:bg-[#821E3B]/40 [data-theme=dark]:text-[#F8F3EF]',
+        urgent:
+          'border-[#821E3B]/50 bg-[#821E3B] text-[#F8F3EF] shadow-xs',
+        gold:
+          'border-[#C6A36B]/45 bg-[#C6A36B]/16 text-[#541326] [data-theme=dark]:text-[#E9D8D5]',
+        neutral:
+          'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
       },
     },
     defaultVariants: {

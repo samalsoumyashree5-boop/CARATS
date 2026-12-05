@@ -70,14 +70,14 @@ export function GoogleAuthButton({
   return (
     <Button
       type="button"
-      variant="secondary"
+      variant="outline"
       size="lg"
       onClick={handleGoogleSignIn}
       disabled={loading || disabled}
-      className="w-full h-11 rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.11] text-white font-medium shadow-[0_2px_20px_-8px_rgba(255,255,255,0.2)]"
+      className="w-full h-11 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] hover:bg-[var(--secondary)] text-[var(--foreground)] font-medium shadow-sm"
     >
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
       ) : (
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path

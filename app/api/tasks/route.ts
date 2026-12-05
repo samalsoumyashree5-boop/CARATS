@@ -52,24 +52,36 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
-    const { data, error } = await supabase
+    const taskPayload = {
+      user_id: user.id,
+      title: input.title,
+      description: input.description,
+      due_date: input.due_date || null,
+      priority: input.priority,
+      status: input.status,
+      category: input.category,
+      estimated_minutes: input.estimated_minutes,
+      project_id: input.project_id || null,
+      subtasks: input.subtasks,
+      ai_generated: input.ai_generated,
+      completed_at: input.status === 'completed' ? new Date().toISOString() : null,
+    };
+
+    let { data, error } = await supabase
       .from('tasks')
-      .insert({
-        user_id: user.id,
-        title: input.title,
-        description: input.description,
-        due_date: input.due_date || null,
-        priority: input.priority,
-        status: input.status,
-        category: input.category,
-        estimated_minutes: input.estimated_minutes,
-        project_id: input.project_id || null,
-        subtasks: input.subtasks,
-        ai_generated: input.ai_generated,
-        completed_at: input.status === 'completed' ? new Date().toISOString() : null,
-      })
+      .insert(taskPayload)
       .select('*, project:projects(id, name, color)')
       .single();
+
+    if (error?.code === '23514' && taskPayload.priority === 'urgent') {
+      const retry = await supabase
+        .from('tasks')
+        .insert({ ...taskPayload, priority: 'critical' })
+        .select('*, project:projects(id, name, color)')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

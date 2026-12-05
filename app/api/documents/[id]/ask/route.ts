@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedContext } from '@/lib/supabase/auth';
-import { DEFAULT_GEMINI_MODEL, getGeminiClient, normalizeGeminiError } from '@/lib/ai/gemini';
+import { generateContentWithFallback, normalizeGeminiError } from '@/lib/ai/gemini';
 
 const askSchema = z.object({
   question: z.string().trim().min(2).max(1500),
@@ -34,14 +34,11 @@ export async function POST(
       return NextResponse.json({ error: 'Document not found' }, { status: 404 });
     }
 
-    const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response } = await generateContentWithFallback({
       contents: `Document (${doc.file_name}):\n${String(doc.extracted_text || '').slice(0, 30000)}\n\nUser Question: ${parsed.data.question}`,
       config: {
         systemInstruction:
           'Answer the question accurately using only the provided document text. If the information is absent from the document, explicitly state that.',
-        temperature: 0.2,
       },
     });
 

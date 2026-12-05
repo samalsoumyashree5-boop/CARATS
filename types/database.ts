@@ -1,7 +1,8 @@
-export type TaskPriority = 'low' | 'medium' | 'high' | 'critical';
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent' | 'critical';
 export type TaskStatus = 'pending' | 'in_progress' | 'completed';
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed' | 'archived';
 export type SubscriptionTier = 'starter' | 'pro' | 'team';
+export type ThemeMode = 'light' | 'dark' | 'midnight' | 'system';
 export type AutomationTriggerType =
   | 'daily_briefing'
   | 'deadline_alert'
@@ -206,7 +207,7 @@ export interface Notification {
 export interface UserPreferences {
   id: string;
   user_id: string;
-  theme: 'dark' | 'midnight' | 'system';
+  theme: ThemeMode;
   work_start_hour: number;
   work_end_hour: number;
   preferred_focus_block: number;

@@ -1,41 +1,81 @@
 @import "tailwindcss";
 
 :root,
-[data-theme="dark"] {
-  --bg-canvas: #06070a;
-  --bg-surface: #0b0e14;
-  --bg-elevated: #111520;
-  --bg-card: rgba(15, 19, 29, 0.85);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text-primary: #f4f6fb;
-  --text-secondary: #98a2b3;
-  --text-muted: #667085;
-  --accent-blue: #3b82f6;
-  --accent-violet: #8b5cf6;
-  --accent-cyan: #22d3ee;
+[data-theme="light"] {
+  --black-cherry: #260D17;
+  --deep-wine: #541326;
+  --burgundy: #821E3B;
+  --rosewood: #B66A7C;
+  --champagne-blush: #E9D8D5;
+  --warm-ivory: #F8F3EF;
+  --champagne-gold: #C6A36B;
+  --plum-charcoal: #30232A;
+
+  --bg-canvas: #F8F3EF;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F4ECE7;
+  --bg-muted: #EFE5E1;
+  --bg-sidebar: #F5EFEA;
+  --bg-input: #FFFFFF;
+
+  --border-subtle: rgba(84, 19, 38, 0.11);
+  --border-strong: rgba(84, 19, 38, 0.22);
+
+  --text-primary: #260D17;
+  --text-secondary: #5A424B;
+  --text-muted: #846B74;
+
+  --accent-primary: #541326;
+  --accent-primary-hover: #821E3B;
+  --accent-secondary: #B66A7C;
+  --accent-gold: #C6A36B;
+  --on-primary: #F8F3EF;
+
+  --shadow-card: 0 12px 32px -18px rgba(38, 13, 23, 0.16), 0 1px 2px rgba(38, 13, 23, 0.05);
+  color-scheme: light;
 }
 
+[data-theme="dark"],
 [data-theme="midnight"] {
-  --bg-canvas: #040814;
-  --bg-surface: #091023;
-  --bg-elevated: #0f1832;
-  --bg-card: rgba(13, 21, 46, 0.88);
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-strong: rgba(148, 163, 184, 0.22);
-  --text-primary: #f8fafc;
-  --text-secondary: #a5b4fc;
-  --text-muted: #64748b;
-  --accent-blue: #4f8bff;
-  --accent-violet: #a78bfa;
-  --accent-cyan: #06b6d4;
+  --black-cherry: #260D17;
+  --deep-wine: #541326;
+  --burgundy: #821E3B;
+  --rosewood: #B66A7C;
+  --champagne-blush: #E9D8D5;
+  --warm-ivory: #F8F3EF;
+  --champagne-gold: #C6A36B;
+  --plum-charcoal: #30232A;
+
+  --bg-canvas: #260D17;
+  --bg-surface: #30232A;
+  --bg-elevated: #3B2932;
+  --bg-muted: #3A1925;
+  --bg-sidebar: #1E0A12;
+  --bg-input: #220D15;
+
+  --border-subtle: rgba(233, 216, 213, 0.14);
+  --border-strong: rgba(233, 216, 213, 0.26);
+
+  --text-primary: #F8F3EF;
+  --text-secondary: #E9D8D5;
+  --text-muted: #C2A4AC;
+
+  --accent-primary: #821E3B;
+  --accent-primary-hover: #9E2649;
+  --accent-secondary: #B66A7C;
+  --accent-gold: #C6A36B;
+  --on-primary: #F8F3EF;
+
+  --shadow-card: 0 16px 40px -18px rgba(10, 3, 6, 0.72), inset 0 1px 0 rgba(248, 243, 239, 0.05);
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--text-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
 * {
@@ -43,7 +83,6 @@
 }
 
 html {
-  color-scheme: dark;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
 }
@@ -51,12 +90,17 @@ html {
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Precision hairline scrollbar */
+.font-display {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+}
+
+/* Refined scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -67,19 +111,18 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(130, 30, 59, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(130, 30, 59, 0.38);
 }
 
 .carats-glass {
-  background: linear-gradient(180deg, rgba(17, 21, 32, 0.86) 0%, rgba(11, 14, 20, 0.92) 100%);
-  backdrop-filter: blur(16px);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 40px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  box-shadow: var(--shadow-card);
 }
 
 .carats-surface {
@@ -89,9 +132,15 @@ body {
 
 .carats-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(84, 19, 38, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(84, 19, 38, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+[data-theme="dark"] .carats-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(233, 216, 213, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 216, 213, 0.04) 1px, transparent 1px);
 }
 
 .tabular-nums {

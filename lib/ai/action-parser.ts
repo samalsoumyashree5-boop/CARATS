@@ -20,7 +20,13 @@ const MUTATING_TYPES = new Set<string>([
 ]);
 
 function normalizePriority(value: unknown): TaskPriority {
-  if (value === 'low' || value === 'medium' || value === 'high' || value === 'critical') {
+  if (
+    value === 'low' ||
+    value === 'medium' ||
+    value === 'high' ||
+    value === 'urgent' ||
+    value === 'critical'
+  ) {
     return value;
   }
   return 'medium';
@@ -123,25 +129,38 @@ export async function executeApprovedActions(
             .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
             .map((title) => ({ id: randomUUID(), title: title.trim(), completed: false }));
 
-          const { data, error } = await supabase
+          const priority = normalizePriority(p.priority);
+          const taskInsert = {
+            user_id: userId,
+            title: String(p.title || 'Untitled Task').slice(0, 200),
+            description: String(p.description || ''),
+            due_date: p.due_date ? String(p.due_date) : null,
+            priority,
+            status: 'pending',
+            category: String(p.category || 'General').slice(0, 60),
+            estimated_minutes: Math.max(5, Math.min(1440, Number(p.estimated_minutes || 30))),
+            project_id: typeof p.project_id === 'string' && p.project_id ? p.project_id : null,
+            subtasks,
+            ai_generated: true,
+          };
+
+          let { data, error } = await supabase
             .from('tasks')
-            .insert({
-              user_id: userId,
-              title: String(p.title || 'Untitled Task').slice(0, 200),
-              description: String(p.description || ''),
-              due_date: p.due_date ? String(p.due_date) : null,
-              priority: normalizePriority(p.priority),
-              status: 'pending',
-              category: String(p.category || 'General').slice(0, 60),
-              estimated_minutes: Math.max(5, Math.min(1440, Number(p.estimated_minutes || 30))),
-              project_id: typeof p.project_id === 'string' && p.project_id ? p.project_id : null,
-              subtasks,
-              ai_generated: true,
-            })
+            .insert(taskInsert)
             .select('id, title')
             .single();
 
-          if (error) throw error;
+          if (error?.code === '23514' && priority === 'urgent') {
+            const retry = await supabase
+              .from('tasks')
+              .insert({ ...taskInsert, priority: 'critical' })
+              .select('id, title')
+              .single();
+            data = retry.data;
+            error = retry.error;
+          }
+
+          if (error || !data) throw error ?? new Error('Unable to create task');
           results.push({
             actionId: action.id,
             type: action.type,
@@ -168,7 +187,7 @@ export async function executeApprovedActions(
             updates.estimated_minutes = Math.max(5, Math.min(1440, Number(p.estimated_minutes)));
           }
 
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from('tasks')
             .update(updates)
             .eq('id', taskId)
@@ -176,7 +195,19 @@ export async function executeApprovedActions(
             .select('id, title')
             .single();
 
-          if (error) throw error;
+          if (error?.code === '23514' && updates.priority === 'urgent') {
+            const retry = await supabase
+              .from('tasks')
+              .update({ ...updates, priority: 'critical' })
+              .eq('id', taskId)
+              .eq('user_id', userId)
+              .select('id, title')
+              .single();
+            data = retry.data;
+            error = retry.error;
+          }
+
+          if (error || !data) throw error ?? new Error('Unable to update task');
           results.push({
             actionId: action.id,
             type: action.type,
@@ -222,7 +253,7 @@ export async function executeApprovedActions(
               end_time: end.toISOString(),
               category: String(p.category || 'Focus').slice(0, 60),
               location: String(p.location || ''),
-              color: '#8b5cf6',
+              color: '#821E3B',
               project_id: typeof p.project_id === 'string' && p.project_id ? p.project_id : null,
               task_id: typeof p.task_id === 'string' && p.task_id ? p.task_id : null,
             })
@@ -306,7 +337,7 @@ export async function executeApprovedActions(
               deadline: p.deadline ? String(p.deadline).slice(0, 10) : null,
               status: p.status === 'planning' ? 'planning' : 'active',
               milestones,
-              color: '#3b82f6',
+              color: '#541326',
             })
             .select('id, name')
             .single();
@@ -340,7 +371,7 @@ export async function executeApprovedActions(
                 start_time: start.toISOString(),
                 end_time: end.toISOString(),
                 category: String(b.category || 'Focus').slice(0, 60),
-                color: '#22d3ee',
+                color: '#821E3B',
                 task_id: typeof b.task_id === 'string' && b.task_id ? b.task_id : null,
               };
             })

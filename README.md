@@ -24,29 +24,31 @@ CARATS is a full-stack SaaS personal AI operations platform built with **Next.js
 
 ```text
 app/
-  page.tsx                  # Public SaaS landing page
-  login/ signup/            # Email & password authentication
+  page.tsx                  # Public CARATS landing page
+  privacy/ terms/           # Legal pages for Google OAuth consent screen
+  login/ signup/            # Email & Google OAuth authentication
   forgot-password/ reset-password/
   auth/callback/            # Supabase PKCE auth callback
   dashboard/                # Protected App Router workspace
-    page.tsx                # Overview + AI Daily Briefing
-    tasks/                  # Kanban, List, Calendar Tasks
-    assistant/              # AI Operations Assistant
+    page.tsx                # Overview + Quick Add + AI Daily Briefing
+    tasks/                  # Board, List & Calendar Tasks (All / Today / Upcoming / Completed)
+    assistant/              # Workspace-aware AI Assistant
     calendar/               # Smart Calendar & Conflict Detection
     projects/               # Projects & Milestones
     notes/                  # Smart Notes & Knowledge Base
     documents/              # PDF/TXT Document Intelligence
     analytics/              # Recharts Productivity Analytics
     automations/            # Automated Schedules & Cron
-    settings/               # Profile, Preferences & Diagnostics
+    profile/                # User profile & workspace identity
+    settings/               # Profile, Appearance (Light Luxury / Black Cherry Dark) & Diagnostics
   api/                      # Server-side validated REST & AI API routes
 components/                 # Modular UI & domain components
 lib/
-  ai/                       # Gemini client, prompts, tools, action parser, assistant
+  ai/                       # Gemini client (3.8 Flash + 3.5 Flash-Lite fallback), tools, action parser
   supabase/                 # SSR, browser, admin clients & auth helpers
   validations/              # Zod v4 schemas
   automations/              # Shared automation execution engine
-supabase/migrations/        # PostgreSQL schema, RLS, triggers, storage & cron SQL
+supabase/migrations/        # PostgreSQL schema, RLS, triggers, storage, OAuth & luxury theme SQL
 ```
 
 ---
@@ -75,12 +77,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 GEMINI_API_KEY=your-google-gemini-api-key
 ```
 
-Recommended for scheduled automations:
+Recommended for Gemini fallback & scheduled automations:
 
 ```env
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 CRON_SECRET=your-random-cron-secret
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
@@ -88,21 +91,28 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 ### 3. Provision Supabase Database & Storage
 
-Open your Supabase project's **SQL Editor** and execute the two migration files in order:
+Open your Supabase project's **SQL Editor** and execute the migration files in order:
 
 1. [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) — Creates all 11 tables (`profiles`, `projects`, `tasks`, `events`, `notes`, `documents`, `conversations`, `messages`, `automations`, `notifications`, `user_preferences`), indexes, `updated_at` triggers, Row Level Security (RLS) policies, and new-user provisioning trigger.
 2. [`supabase/migrations/002_storage_and_cron.sql`](supabase/migrations/002_storage_and_cron.sql) — Creates the private `documents` Storage bucket with per-user folder RLS policies and includes an optional `pg_cron` snippet.
 3. [`supabase/migrations/003_oauth_profile_and_idempotency.sql`](supabase/migrations/003_oauth_profile_and_idempotency.sql) — Ensures idempotent workspace/automation provisioning and Google OAuth avatar/name metadata support.
+4. [`supabase/migrations/004_luxury_theme_and_urgent_priority.sql`](supabase/migrations/004_luxury_theme_and_urgent_priority.sql) — Expands `user_preferences.theme` (default `'light'`) and `tasks.priority` (`'urgent'`) constraints for Light Luxury / Black Cherry Dark mode and Urgent priority support.
 
 In Supabase **Authentication -> URL Configuration**, add:
-- Site URL: `http://localhost:3000` (and your production Vercel URL)
+- Site URL: `https://your-domain.vercel.app` (and `http://localhost:3000` for local dev)
 - Redirect URLs:
   - `http://localhost:3000/auth/callback`
   - `https://your-domain.vercel.app/auth/callback`
 
-To enable **Continue with Google**:
-1. Create an OAuth 2.0 Client ID in Google Cloud Console and add `https://<your-project-ref>.supabase.co/auth/v1/callback` as an Authorized Redirect URI.
-2. In Supabase **Authentication -> Providers -> Google**, enable Google and paste your Google Client ID and Client Secret.
+To enable **Continue with Google** with clean **CARATS** branding:
+1. In **Google Cloud Console -> Google Auth Platform -> Branding / OAuth Consent Screen**:
+   - **App name**: `CARATS`
+   - **Application home page**: `https://your-domain.vercel.app`
+   - **Application privacy policy link**: `https://your-domain.vercel.app/privacy`
+   - **Application terms of service link**: `https://your-domain.vercel.app/terms`
+   - **App logo**: Upload [`public/carats-icon.svg`](public/carats-icon.svg) (or a square PNG export of the CARATS Deep Wine gemstone emblem).
+2. Create a Web OAuth 2.0 Client ID and add `https://<your-project-ref>.supabase.co/auth/v1/callback` as an Authorized Redirect URI (note: showing `<project-ref>.supabase.co` on the Google prompt when Supabase brokers Google OAuth on the default Supabase URL is normal unless you configure a Supabase Custom Domain).
+3. In Supabase **Authentication -> Providers -> Google**, enable Google and paste your Google Client ID and Client Secret.
 
 ### 4. Run Locally
 
@@ -133,6 +143,8 @@ npm run build
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `GEMINI_API_KEY`
+   - `GEMINI_MODEL` (`gemini-3.8-flash`)
+   - `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash-lite`)
    - `CRON_SECRET`
    - `NEXT_PUBLIC_APP_URL` (your `https://...vercel.app` domain)
 4. Deploy. Vercel automatically detects `vercel.json` and registers the hourly cron job hitting `/api/cron/automations`.

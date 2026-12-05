@@ -5,15 +5,26 @@ import { ensureUserSeedRecords, extractUserMetadataProfile } from '@/lib/supabas
 
 function resolveCallbackOrigin(request: NextRequest): string {
   const { origin } = request.nextUrl;
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const hostHeader = request.headers.get('host')?.split(',')[0]?.trim();
+  const resolvedHost = forwardedHost || hostHeader;
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+
   if (process.env.NODE_ENV === 'development') {
     return origin;
   }
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const forwardedProto =
-    request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
-  if (forwardedHost && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(forwardedHost)) {
-    return `${forwardedProto === 'http' ? 'http' : 'https'}://${forwardedHost}`;
+
+  if (resolvedHost && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(resolvedHost)) {
+    const isLocalHost =
+      resolvedHost.startsWith('localhost') || resolvedHost.startsWith('127.0.0.1');
+    const proto = forwardedProto === 'http' || isLocalHost ? 'http' : 'https';
+    return `${proto}://${resolvedHost}`;
   }
+
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  }
+
   return origin;
 }
 

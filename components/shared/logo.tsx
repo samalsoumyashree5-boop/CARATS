@@ -4,48 +4,59 @@ import { cn } from '@/lib/utils/cn';
 interface LogoProps {
   href?: string;
   collapsed?: boolean;
+  variant?: 'default' | 'light';
   className?: string;
 }
 
-export function CaratsLogo({ href = '/', collapsed = false, className }: LogoProps) {
+export function CaratsLogo({
+  href = '/',
+  collapsed = false,
+  variant = 'default',
+  className,
+}: LogoProps) {
+  const isLight = variant === 'light';
   const inner = (
-    <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/20 via-violet-500/20 to-cyan-500/20 border border-white/15 shadow-[0_0_20px_-6px_rgba(59,130,246,0.7)]">
+    <span className={cn('inline-flex items-center gap-3 select-none', className)}>
+      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#541326] border border-[#C6A36B]/45 shadow-sm">
         <svg
-          width="18"
-          height="18"
+          width="19"
+          height="19"
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
           <path
-            d="M12 2L21 9.5L12 22L3 9.5L12 2Z"
-            stroke="url(#caratsGrad)"
-            strokeWidth="1.8"
+            d="M12 2.5L21 9.5L12 21.5L3 9.5L12 2.5Z"
+            stroke="#F8F3EF"
+            strokeWidth="1.65"
             strokeLinejoin="round"
           />
           <path
-            d="M3 9.5H21M12 2L8.5 9.5L12 22L15.5 9.5L12 2Z"
-            stroke="url(#caratsGrad)"
-            strokeWidth="1.4"
+            d="M3 9.5H21M12 2.5L8.6 9.5L12 21.5L15.4 9.5L12 2.5Z"
+            stroke="#C6A36B"
+            strokeWidth="1.25"
             strokeLinejoin="round"
-            opacity="0.8"
           />
-          <defs>
-            <linearGradient id="caratsGrad" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#60A5FA" />
-              <stop offset="0.5" stopColor="#A78BFA" />
-              <stop offset="1" stopColor="#22D3EE" />
-            </linearGradient>
-          </defs>
         </svg>
       </span>
       {!collapsed && (
         <span className="flex flex-col leading-none">
-          <span className="text-sm font-semibold tracking-[0.14em] text-white">CARATS</span>
-          <span className="text-[10px] font-medium tracking-wider text-zinc-400">
-            AI OPERATIONS
+          <span
+            className={cn(
+              'font-display text-lg font-bold tracking-[0.18em]',
+              isLight ? 'text-[#F8F3EF]' : 'text-[var(--text-primary)]'
+            )}
+          >
+            CARATS
+          </span>
+          <span
+            className={cn(
+              'text-[9px] font-medium uppercase tracking-[0.22em]',
+              isLight ? 'text-[#E9D8D5]/75' : 'text-[var(--text-muted)]'
+            )}
+          >
+            Command Workspace
           </span>
         </span>
       )}

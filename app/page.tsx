@@ -1,18 +1,16 @@
 import Link from 'next/link';
 import {
   ArrowRight,
-  BarChart3,
   Bot,
   CalendarClock,
   CheckSquare,
-  Clock,
   FileText,
   FolderKanban,
+  Layers,
   NotebookPen,
   ShieldCheck,
   Sparkles,
-  Workflow,
-  Zap,
+  Target,
 } from 'lucide-react';
 import { LandingNavbar } from '@/components/landing/navbar';
 import { HeroProductPreview } from '@/components/landing/hero-preview';
@@ -24,123 +22,123 @@ import { Button } from '@/components/ui/button';
 const workflowSteps = [
   {
     step: '01',
-    title: 'Centralize Your Operations',
+    title: 'Capture Everything Effortlessly',
     description:
-      'Capture tasks, project deadlines, calendar blocks, smart notes, and PDFs inside one unified workspace backed by PostgreSQL.',
+      'Add everyday to-dos, set Urgent to Low priorities, organize deadlines, and keep notes and projects side by side.',
   },
   {
     step: '02',
-    title: 'Coordinate via Natural Language',
+    title: 'Ask Your AI Assistant',
     description:
-      'Ask CARATS AI to plan your day, detect schedule conflicts, break down projects, or rebalance an overloaded queue.',
+      'Turn broad goals into concrete daily plans, ask questions about your schedule, or summarize your workload in plain language.',
   },
   {
     step: '03',
-    title: 'Approve & Execute Safely',
+    title: 'Approve & Move Forward',
     description:
-      'Review every AI-proposed task, time block, or plan with Confirm, Edit, and Cancel controls before writing to your workspace.',
+      'Review every AI-proposed task or time block before saving so you always stay in calm, effortless command.',
   },
 ];
 
 const featureCards = [
   {
-    icon: Sparkles,
-    title: 'AI Daily Briefing',
+    icon: CheckSquare,
+    title: 'Focused Task Command',
     description:
-      'Morning executive synthesis prioritizing today’s commitments, critical deadlines, and focus windows from real workspace data.',
+      'Organize life effortlessly across All Tasks, Today, Upcoming, and Completed views with Urgent, High, Medium, and Low priorities.',
   },
   {
     icon: Bot,
-    title: 'Operations Command Assistant',
+    title: 'Intelligent AI Assistant',
     description:
-      'Gemini-powered assistant using structured tool declarations to inspect your workspace and propose multi-step schedules.',
+      'Chat naturally to create tasks, plan multi-day study or launch schedules, and prioritize what actually matters today.',
   },
   {
-    icon: CheckSquare,
-    title: 'Kanban, List & Calendar Tasks',
+    icon: Sparkles,
+    title: 'Daily Planning & Briefings',
     description:
-      'Drag-and-drop workflow boards, priority filters, subtasks, and AI auto-categorization with duration estimation.',
+      'Start every morning with a concise summary of your priorities, upcoming deadlines, and conflict-free deep work windows.',
   },
   {
     icon: CalendarClock,
-    title: 'Conflict-Aware Smart Calendar',
+    title: 'Smart Calendar Time-Blocking',
     description:
-      'Monthly, weekly, and daily time-blocking with automatic overlap detection and AI slot recommendations.',
+      'Visual daily, weekly, and monthly schedules with overlap awareness and clean focus blocks aligned to your routine.',
   },
   {
     icon: FolderKanban,
-    title: 'Project Milestones & Risk Radar',
+    title: 'Projects & Milestones',
     description:
-      'Track project completion progress, generate milestone roadmaps, and catch delayed deliverables early.',
+      'Break ambitious goals into trackable milestones and actionable steps so big projects never feel overwhelming.',
   },
   {
     icon: NotebookPen,
-    title: 'Smart Knowledge Base',
+    title: 'Smart Notes & Takeaways',
     description:
-      'Organize notes in folders and tags, summarize notes automatically, extract action items, and query your notes with AI.',
+      'Keep structured notes by folder, extract action items cleanly, and surface relevant answers whenever you need them.',
   },
   {
     icon: FileText,
-    title: 'Document Intelligence',
+    title: 'Document Insights',
     description:
-      'Upload PDF or TXT files for instant text extraction, executive summaries, deadline detection, and grounded Q&A.',
-  },
-  {
-    icon: Workflow,
-    title: 'Backend Smart Automations',
-    description:
-      'Scheduled morning briefings, deadline alerts, overdue escalations, and workload advisors powered by Vercel Cron.',
-  },
-];
-
-const benefits = [
-  {
-    icon: Clock,
-    metric: '4.5 hrs/wk',
-    label: 'Saved on manual planning & rescheduling',
+      'Upload PDF or text files to extract key points and deadlines, then ask grounded follow-up questions anytime.',
   },
   {
     icon: ShieldCheck,
-    metric: '100% RLS',
-    label: 'Row-level data isolation & approval-gated AI',
+    title: 'Private by Architecture',
+    description:
+      'Backed by Supabase PostgreSQL Row-Level Security and Google OAuth—your data stays strictly yours.',
+  },
+];
+
+const pillars = [
+  {
+    icon: Target,
+    title: 'Task Management',
+    subtitle: 'Clear Today, Upcoming & Completed views built for momentum.',
   },
   {
-    icon: BarChart3,
-    metric: 'Real-Time',
-    label: 'Velocity, category focus & overdue analytics',
+    icon: Sparkles,
+    title: 'AI Guidance',
+    subtitle: 'Natural language planning, goal breakdown & smart prioritization.',
   },
   {
-    icon: Zap,
-    metric: '1 Workspace',
-    label: 'Tasks, calendar, notes & documents connected',
+    icon: Layers,
+    title: 'Connected Workspace',
+    subtitle: 'Calendar, projects, notes, and documents aligned in one place.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Human Control',
+    subtitle: 'Every AI-proposed change waits for your explicit approval.',
   },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#06070a] text-zinc-100">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <LandingNavbar />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden carats-grid-bg">
         <div
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[420px] w-[780px] rounded-full bg-gradient-to-b from-blue-600/20 via-violet-600/12 to-transparent blur-3xl"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 h-[380px] w-[760px] rounded-full bg-gradient-to-b from-[#E9D8D5]/80 via-[#821E3B]/10 to-transparent blur-3xl dark:from-[#541326]/40"
           aria-hidden="true"
         />
-        <div className="relative mx-auto max-w-7xl px-4 pt-20 pb-20 sm:px-6 lg:px-8 lg:pt-28">
+        <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-20 sm:px-6 lg:px-8 lg:pt-24">
           <div className="mx-auto max-w-3xl text-center space-y-6">
-            <Badge variant="default" className="px-3 py-1 text-xs">
+            <Badge variant="default" className="px-3.5 py-1 text-xs">
               <Sparkles className="h-3.5 w-3.5" />
-              CARATS — Personal AI Operations Manager
+              CARATS — Your Intelligent Workspace
             </Badge>
 
-            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.08]">
-              Your life has a lot going on. Let AI handle the coordination.
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--foreground)] sm:text-5xl lg:text-6xl leading-[1.08]">
+              Your life. Your goals. Your command.
             </h1>
 
-            <p className="mx-auto max-w-2xl text-base text-zinc-400 sm:text-lg leading-relaxed">
-              CARATS brings your tasks, projects, schedules and knowledge together in one
-              intelligent workspace.
+            <p className="mx-auto max-w-2xl text-base text-[var(--muted-foreground)] sm:text-lg leading-relaxed">
+              One intelligent workspace to organize your tasks, plan your days and turn your
+              ambitions into action.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -151,7 +149,7 @@ export default function LandingPage() {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg">
-                <Link href="/dashboard">Explore Dashboard</Link>
+                <Link href="/dashboard">Explore CARATS</Link>
               </Button>
             </div>
           </div>
@@ -160,21 +158,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Productivity Benefits Strip */}
-      <section className="border-y border-white/[0.06] bg-[#080a10]">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {benefits.map((b) => {
-              const Icon = b.icon;
+      {/* Core Pillars Strip */}
+      <section className="border-y border-[var(--border)] bg-[var(--surface-2)]">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {pillars.map((p) => {
+              const Icon = p.icon;
               return (
-                <div key={b.label} className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-cyan-400">
-                    <Icon className="h-4 w-4" />
-                    <span className="text-xl font-semibold text-white tabular-nums">
-                      {b.metric}
+                <div key={p.title} className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-[var(--primary)]">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="font-display text-lg font-semibold text-[var(--foreground)]">
+                      {p.title}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-400">{b.label}</p>
+                  <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                    {p.subtitle}
+                  </p>
                 </div>
               );
             })}
@@ -185,12 +185,13 @@ export default function LandingPage() {
       {/* How It Works */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center space-y-3 mb-12">
-          <Badge variant="cyan">How It Works</Badge>
-          <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Designed around deliberate execution
+          <Badge variant="gold">How It Works</Badge>
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+            Designed around calm, decisive execution
           </h2>
-          <p className="text-sm text-zinc-400">
-            No clutter, no blind auto-edits—just a tight operational loop from intent to action.
+          <p className="text-sm text-[var(--muted-foreground)]">
+            No noisy dashboards or clutter—just clear priorities, thoughtful AI planning, and smooth
+            daily momentum.
           </p>
         </div>
 
@@ -198,13 +199,17 @@ export default function LandingPage() {
           {workflowSteps.map((s) => (
             <div
               key={s.step}
-              className="rounded-2xl border border-white/[0.08] bg-[#0b0e15] p-6 space-y-3"
+              className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 space-y-3 shadow-[0_14px_34px_-24px_rgba(38,13,23,0.16)]"
             >
-              <span className="inline-block font-mono text-xs font-semibold text-blue-400">
+              <span className="inline-block font-mono text-xs font-semibold text-[var(--primary)]">
                 STEP {s.step}
               </span>
-              <h3 className="text-lg font-semibold text-white">{s.title}</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">{s.description}</p>
+              <h3 className="font-display text-xl font-semibold text-[var(--foreground)]">
+                {s.title}
+              </h3>
+              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                {s.description}
+              </p>
             </div>
           ))}
         </div>
@@ -213,13 +218,13 @@ export default function LandingPage() {
       {/* Features Grid */}
       <section
         id="features"
-        className="border-y border-white/[0.06] bg-[#080a10]/60 py-20"
+        className="border-y border-[var(--border)] bg-[var(--surface-2)]/75 py-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center space-y-3 mb-12">
             <Badge variant="default">Complete Suite</Badge>
-            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Every module wired to one persistent intelligence layer
+            <h2 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)] sm:text-4xl">
+              Everything you need to run your day with poise
             </h2>
           </div>
 
@@ -229,13 +234,15 @@ export default function LandingPage() {
               return (
                 <div
                   key={f.title}
-                  className="rounded-2xl border border-white/[0.08] bg-[#0b0e15] p-5 space-y-3 transition-colors hover:border-white/15"
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-3 transition-all hover:border-[var(--primary)]/35 hover:shadow-[0_16px_38px_-24px_rgba(84,19,38,0.22)]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/25 bg-blue-500/10 text-blue-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--primary)]/20 bg-[var(--primary)]/10 text-[var(--primary)]">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <h3 className="text-sm font-semibold text-white">{f.title}</h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed">{f.description}</p>
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">{f.title}</h3>
+                  <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                    {f.description}
+                  </p>
                 </div>
               );
             })}

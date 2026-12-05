@@ -12,9 +12,6 @@ export async function GET() {
   if (ctx.errorResponse) return ctx.errorResponse;
   const { user, supabase } = ctx;
 
-  const { fullName, avatarUrl } = extractUserMetadataProfile(user);
-  await ensureUserSeedRecords(user.id, user.email ?? '', fullName, avatarUrl, supabase);
-
   const now = new Date();
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
@@ -22,34 +19,49 @@ export async function GET() {
   endOfToday.setHours(23, 59, 59, 999);
   const next7Days = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
 
-  const [profileRes, prefsRes, tasksRes, eventsRes, projectsRes, notifRes] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('user_preferences').select('*').eq('user_id', user.id).maybeSingle(),
-    supabase
-      .from('tasks')
-      .select('*, project:projects(id, name, color)')
-      .eq('user_id', user.id)
-      .order('due_date', { ascending: true, nullsFirst: false }),
-    supabase
-      .from('events')
-      .select('*')
-      .eq('user_id', user.id)
-      .gte('end_time', startOfToday.toISOString())
-      .lte('start_time', next7Days.toISOString())
-      .order('start_time', { ascending: true }),
-    supabase
-      .from('projects')
-      .select('*')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'planning'])
-      .order('deadline', { ascending: true, nullsFirst: false }),
-    supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(12),
-  ]);
+  const [initialProfileRes, initialPrefsRes, tasksRes, eventsRes, projectsRes, notifRes] =
+    await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      supabase.from('user_preferences').select('*').eq('user_id', user.id).maybeSingle(),
+      supabase
+        .from('tasks')
+        .select('*, project:projects(id, name, color)')
+        .eq('user_id', user.id)
+        .order('due_date', { ascending: true, nullsFirst: false }),
+      supabase
+        .from('events')
+        .select('*')
+        .eq('user_id', user.id)
+        .gte('end_time', startOfToday.toISOString())
+        .lte('start_time', next7Days.toISOString())
+        .order('start_time', { ascending: true }),
+      supabase
+        .from('projects')
+        .select('*')
+        .eq('user_id', user.id)
+        .in('status', ['active', 'planning'])
+        .order('deadline', { ascending: true, nullsFirst: false }),
+      supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(12),
+    ]);
+
+  let profileRes = initialProfileRes;
+  let prefsRes = initialPrefsRes;
+
+  if (!profileRes.data || !prefsRes.data) {
+    const { fullName, avatarUrl } = extractUserMetadataProfile(user);
+    await ensureUserSeedRecords(user.id, user.email ?? '', fullName, avatarUrl, supabase);
+    const [seededProfile, seededPrefs] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      supabase.from('user_preferences').select('*').eq('user_id', user.id).maybeSingle(),
+    ]);
+    profileRes = seededProfile;
+    prefsRes = seededPrefs;
+  }
 
   const tasks = tasksRes.data ?? [];
   const events = eventsRes.data ?? [];

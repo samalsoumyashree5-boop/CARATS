@@ -319,10 +319,11 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Projects</h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Manage multi-milestone initiatives with AI task breakdown, delay detection, and
-            progress synthesis.
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)]">
+            Projects
+          </h1>
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">
+            Organize multi-step goals with milestone tracking and AI task breakdown.
           </p>
         </div>
         <Button onClick={openNewModal}>
@@ -354,14 +355,16 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                   onClick={() => selectProject(p.id)}
                   className={`w-full text-left rounded-2xl border p-4 space-y-3 transition-all cursor-pointer ${
                     selected
-                      ? 'border-blue-500/40 bg-blue-500/[0.08]'
-                      : 'border-white/[0.08] bg-[#0b0e15] hover:bg-white/[0.03]'
+                      ? 'border-[var(--primary)]/45 bg-[var(--primary)]/[0.07] shadow-sm'
+                      : 'border-[var(--border)] bg-[var(--surface-1)] hover:bg-[var(--secondary)]/50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{p.name}</p>
-                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                      <p className="text-sm font-semibold text-[var(--foreground)] truncate">
+                        {p.name}
+                      </p>
+                      <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
                         {p.deadline ? `Due ${p.deadline}` : 'No deadline'}
                       </p>
                     </div>
@@ -371,7 +374,7 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--muted-foreground)]">
                       <span>
                         {p.completed_task_count ?? 0}/{p.task_count ?? 0} tasks
                       </span>
@@ -381,7 +384,7 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                   </div>
 
                   {(p.delayed_task_count ?? 0) > 0 && (
-                    <p className="text-[11px] text-red-400 flex items-center gap-1">
+                    <p className="text-[11px] text-[var(--danger)] flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" /> {p.delayed_task_count} delayed task(s)
                     </p>
                   )}
@@ -398,13 +401,13 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                   <CardHeader className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5">
-                        <CardTitle className="text-xl">{selectedProject.name}</CardTitle>
-                        <Badge variant="violet">{selectedProject.status}</Badge>
+                        <CardTitle className="text-2xl">{selectedProject.name}</CardTitle>
+                        <Badge variant="default">{selectedProject.status}</Badge>
                       </div>
                       <CardDescription>
                         {selectedProject.description || 'No description provided.'}
                       </CardDescription>
-                      <p className="text-[11px] text-zinc-500 pt-1">
+                      <p className="text-[11px] text-[var(--muted-foreground)] pt-1">
                         Start: {selectedProject.start_date || 'Unset'} · Deadline:{' '}
                         {selectedProject.deadline || 'Unset'}
                       </p>
@@ -413,7 +416,7 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                       {geminiConfigured && (
                         <Button
                           size="sm"
-                          variant="cyan"
+                          variant="secondary"
                           onClick={() => void generateAiPlan()}
                           disabled={aiLoading}
                         >
@@ -422,12 +425,13 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                           ) : (
                             <Sparkles className="h-3.5 w-3.5" />
                           )}
-                          AI Breakdown & Summary
+                          AI Breakdown &amp; Summary
                         </Button>
                       )}
                       <Button
                         size="icon"
                         variant="outline"
+                        aria-label="Edit project"
                         onClick={() => openEditModal(selectedProject)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -435,24 +439,31 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                       <Button
                         size="icon"
                         variant="ghost"
-                        onClick={() => void deleteProject(selectedProject.id)}
+                        aria-label="Delete project"
+                        onClick={() => {
+                          if (window.confirm(`Delete project "${selectedProject.name}"?`)) {
+                            void deleteProject(selectedProject.id);
+                          }
+                        }}
                       >
-                        <Trash2 className="h-3.5 w-3.5 text-red-400" />
+                        <Trash2 className="h-3.5 w-3.5 text-[var(--danger)]" />
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="text-zinc-400">Overall Completion</span>
-                        <span className="font-mono text-white">{selectedProject.progress}%</span>
+                        <span className="text-[var(--muted-foreground)]">Overall Completion</span>
+                        <span className="font-mono text-[var(--foreground)] font-semibold">
+                          {selectedProject.progress}%
+                        </span>
                       </div>
                       <Progress value={selectedProject.progress} />
                     </div>
 
                     {delayedTasks.length > 0 && (
-                      <div className="rounded-xl border border-red-500/25 bg-red-500/[0.06] p-3 text-xs text-red-200 flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
+                      <div className="rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/[0.06] p-3 text-xs text-[var(--danger)] flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
                         <span>
                           {delayedTasks.length} linked task(s) are past their deadline:{' '}
                           {delayedTasks.map((t) => t.title).join(', ')}
@@ -464,24 +475,24 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
 
                 {/* AI Plan Preview Card */}
                 {aiPlan && (
-                  <Card className="border-cyan-500/30 bg-cyan-500/[0.04]">
+                  <Card className="border-[var(--primary)]/30 bg-[var(--secondary)]/45">
                     <CardHeader>
-                      <CardTitle className="text-sm flex items-center gap-2 text-cyan-300">
+                      <CardTitle className="text-sm flex items-center gap-2 text-[var(--primary)]">
                         <Sparkles className="h-4 w-4" />
-                        AI Project Intelligence & Proposed Roadmap
+                        AI Project Breakdown &amp; Proposed Roadmap
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <p className="text-xs text-zinc-200 leading-relaxed">
+                      <p className="text-xs text-[var(--foreground)] leading-relaxed">
                         {aiPlan.progress_summary}
                       </p>
 
                       {aiPlan.delayed_risks.length > 0 && (
-                        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-3 space-y-1">
-                          <p className="text-[11px] font-semibold text-amber-300">
-                            Identified Risks & Bottlenecks
+                        <div className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/[0.08] p-3 space-y-1">
+                          <p className="text-[11px] font-semibold text-[var(--warning)]">
+                            Identified Risks &amp; Bottlenecks
                           </p>
-                          <ul className="text-xs text-amber-100/90 space-y-0.5">
+                          <ul className="text-xs text-[var(--foreground)]/85 space-y-0.5">
                             {aiPlan.delayed_risks.map((r, i) => (
                               <li key={i}>• {r}</li>
                             ))}
@@ -491,30 +502,31 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
 
                       <div className="grid sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <p className="text-xs font-semibold text-white">
+                          <p className="text-xs font-semibold text-[var(--foreground)]">
                             Proposed Milestones ({aiPlan.recommended_milestones.length})
                           </p>
                           {aiPlan.recommended_milestones.map((m, i) => (
                             <div
                               key={i}
-                              className="rounded-lg border border-white/10 bg-[#080a10] p-2.5 text-xs text-zinc-200"
+                              className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-2.5 text-xs text-[var(--foreground)]"
                             >
                               {m.title}
                             </div>
                           ))}
                         </div>
                         <div className="space-y-2">
-                          <p className="text-xs font-semibold text-white">
+                          <p className="text-xs font-semibold text-[var(--foreground)]">
                             Proposed Tasks ({aiPlan.recommended_tasks.length})
                           </p>
                           {aiPlan.recommended_tasks.map((t, i) => (
                             <div
                               key={i}
-                              className="rounded-lg border border-white/10 bg-[#080a10] p-2.5 text-xs"
+                              className="rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-2.5 text-xs"
                             >
-                              <p className="font-medium text-white">{t.title}</p>
-                              <p className="text-[11px] text-zinc-400">
-                                {t.priority} · {t.estimated_minutes}m
+                              <p className="font-medium text-[var(--foreground)]">{t.title}</p>
+                              <p className="text-[11px] text-[var(--muted-foreground)] capitalize">
+                                {t.priority === 'critical' ? 'urgent' : t.priority} ·{' '}
+                                {t.estimated_minutes}m
                               </p>
                             </div>
                           ))}
@@ -532,10 +544,10 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                           ) : (
                             <Check className="h-3.5 w-3.5" />
                           )}
-                          Confirm & Add to Project
+                          Approve &amp; Add to Project
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setAiPlan(null)}>
-                          Discard
+                          Dismiss
                         </Button>
                       </div>
                     </CardContent>
@@ -560,7 +572,9 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                         </Button>
                       </form>
                       {(selectedProject.milestones ?? []).length === 0 ? (
-                        <p className="text-xs text-zinc-500 py-3">No milestones added yet.</p>
+                        <p className="text-xs text-[var(--muted-foreground)] py-3">
+                          No milestones added yet.
+                        </p>
                       ) : (
                         <div className="space-y-2">
                           {selectedProject.milestones.map((m) => (
@@ -568,16 +582,20 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                               key={m.id}
                               type="button"
                               onClick={() => void toggleMilestone(m.id)}
-                              className="flex w-full items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-left text-xs cursor-pointer hover:bg-white/[0.04]"
+                              className="flex w-full items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-2 text-left text-xs cursor-pointer hover:bg-[var(--secondary)]/50"
                             >
                               <CheckCircle2
                                 className={`h-4 w-4 shrink-0 ${
-                                  m.completed ? 'text-emerald-400' : 'text-zinc-600'
+                                  m.completed
+                                    ? 'text-[var(--success)]'
+                                    : 'text-[var(--muted-foreground)]/50'
                                 }`}
                               />
                               <span
                                 className={
-                                  m.completed ? 'line-through text-zinc-500' : 'text-zinc-200'
+                                  m.completed
+                                    ? 'line-through text-[var(--muted-foreground)]'
+                                    : 'text-[var(--foreground)]'
                                 }
                               >
                                 {m.title}
@@ -592,35 +610,37 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
                   {/* Linked Tasks */}
                   <Card>
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-sm">Project Tasks ({linkedTasks.length})</CardTitle>
+                      <CardTitle className="text-sm">
+                        Project Tasks ({linkedTasks.length})
+                      </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       {linkedTasks.length === 0 ? (
-                        <p className="text-xs text-zinc-500 py-3">
+                        <p className="text-xs text-[var(--muted-foreground)] py-3">
                           No tasks linked yet. Link tasks in My Tasks or use AI Breakdown above.
                         </p>
                       ) : (
                         linkedTasks.map((t) => (
                           <div
                             key={t.id}
-                            className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-2 text-xs"
                           >
                             <div className="min-w-0">
                               <p
                                 className={`truncate font-medium ${
                                   t.status === 'completed'
-                                    ? 'line-through text-zinc-500'
-                                    : 'text-zinc-100'
+                                    ? 'line-through text-[var(--muted-foreground)]'
+                                    : 'text-[var(--foreground)]'
                                 }`}
                               >
                                 {t.title}
                               </p>
-                              <p className="text-[10px] text-zinc-500">
+                              <p className="text-[10px] text-[var(--muted-foreground)]">
                                 {t.due_date ? formatDueDate(t.due_date) : 'No due date'}
                               </p>
                             </div>
                             <Badge variant={t.status === 'completed' ? 'emerald' : 'neutral'}>
-                              {t.status}
+                              {t.status.replace('_', ' ')}
                             </Badge>
                           </div>
                         ))
@@ -647,7 +667,7 @@ export function ProjectsClient({ geminiConfigured }: { geminiConfigured: boolean
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="CARATS Q4 Launch"
+                placeholder="Portfolio Website Launch"
                 required
               />
             </div>

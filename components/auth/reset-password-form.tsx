@@ -54,9 +54,9 @@ export function ResetPasswordForm() {
           placeholder="Min 8 chars, letter + number"
           {...form.register('password')}
         />
-        {form.formState.errors.password && (
-          <p className="text-xs text-red-400">{form.formState.errors.password.message}</p>
-        )}
+          {form.formState.errors.password && (
+            <p className="text-xs text-[var(--danger)]">{form.formState.errors.password.message}</p>
+          )}
       </div>
 
       <div className="space-y-1.5">
@@ -68,7 +68,9 @@ export function ResetPasswordForm() {
           {...form.register('confirmPassword')}
         />
         {form.formState.errors.confirmPassword && (
-          <p className="text-xs text-red-400">{form.formState.errors.confirmPassword.message}</p>
+          <p className="text-xs text-[var(--danger)]">
+            {form.formState.errors.confirmPassword.message}
+          </p>
         )}
       </div>
 

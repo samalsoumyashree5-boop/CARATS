@@ -275,12 +275,11 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Smart Notes & Knowledge Base
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)]">
+            Smart Notes &amp; Knowledge Base
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Organize knowledge by folders and tags, summarize automatically, extract tasks, and
-            query across notes.
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">
+            Organize notes by folder and tags, extract tasks with AI, and query saved knowledge.
           </p>
         </div>
         <Button onClick={() => void createNewNote()}>
@@ -291,9 +290,9 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
       <div className="grid lg:grid-cols-12 gap-5">
         {/* Left Folders + Note List */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0b0e15] p-3.5 space-y-3">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] p-3.5 space-y-3">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -307,7 +306,9 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                 type="button"
                 onClick={() => setFolderFilter('all')}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
-                  folderFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-white/[0.05] text-zinc-400'
+                  folderFilter === 'all'
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                    : 'bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                 }`}
               >
                 All
@@ -317,8 +318,8 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                 onClick={() => setFolderFilter('pinned')}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                   folderFilter === 'pinned'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white/[0.05] text-zinc-400'
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                    : 'bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                 }`}
               >
                 <Pin className="h-3 w-3" /> Pinned
@@ -330,8 +331,8 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                   onClick={() => setFolderFilter(f)}
                   className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                     folderFilter === f
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white/[0.05] text-zinc-400'
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      : 'bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   }`}
                 >
                   <Folder className="h-3 w-3" /> {f}
@@ -341,7 +342,9 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
 
             <div className="space-y-1.5 max-h-[380px] overflow-y-auto pt-1">
               {filteredNotes.length === 0 ? (
-                <p className="text-xs text-zinc-500 py-6 text-center">No notes match filter.</p>
+                <p className="text-xs text-[var(--muted-foreground)] py-6 text-center">
+                  No notes match filter.
+                </p>
               ) : (
                 filteredNotes.map((n) => (
                   <button
@@ -350,18 +353,20 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                     onClick={() => applyNoteFields(n)}
                     className={`w-full rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                       n.id === selectedId
-                        ? 'border-blue-500/40 bg-blue-500/[0.08]'
-                        : 'border-white/[0.06] bg-[#080a10] hover:bg-white/[0.03]'
+                        ? 'border-[var(--primary)]/45 bg-[var(--primary)]/[0.07]'
+                        : 'border-[var(--border)] bg-[var(--surface-2)]/70 hover:bg-[var(--secondary)]/50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white truncate">{n.title}</span>
-                      {n.pinned && <Pin className="h-3 w-3 text-cyan-400 shrink-0" />}
+                      <span className="text-xs font-semibold text-[var(--foreground)] truncate">
+                        {n.title}
+                      </span>
+                      {n.pinned && <Pin className="h-3 w-3 text-[#C6A36B] shrink-0" />}
                     </div>
-                    <p className="text-[11px] text-zinc-400 line-clamp-1 mt-1">
+                    <p className="text-[11px] text-[var(--muted-foreground)] line-clamp-1 mt-1">
                       {n.content || 'Empty note...'}
                     </p>
-                    <p className="text-[10px] text-zinc-500 mt-1">
+                    <p className="text-[10px] text-[var(--muted-foreground)]/75 mt-1">
                       {n.folder} · {formatRelativeTime(n.updated_at)}
                     </p>
                   </button>
@@ -373,14 +378,14 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
           {/* Ask Knowledge Base */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs flex items-center gap-1.5 text-cyan-300">
+              <CardTitle className="text-xs flex items-center gap-1.5 text-[var(--primary)]">
                 <Bot className="h-3.5 w-3.5" />
                 Ask Your Knowledge Base
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5">
               {!geminiConfigured ? (
-                <p className="text-[11px] text-amber-300">
+                <p className="text-[11px] text-[var(--warning)]">
                   Set GEMINI_API_KEY to ask questions across your notes.
                 </p>
               ) : (
@@ -388,7 +393,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                   <Input
                     value={kbQuestion}
                     onChange={(e) => setKbQuestion(e.target.value)}
-                    placeholder="What did I write about API caching?"
+                    placeholder="What did I note about our roadmap?"
                   />
                   <Button
                     type="submit"
@@ -403,7 +408,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                 </form>
               )}
               {kbAnswer && (
-                <div className="rounded-xl border border-white/[0.08] bg-[#07090e] p-3 text-xs text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3 text-xs text-[var(--foreground)] whitespace-pre-wrap leading-relaxed">
                   {kbAnswer}
                 </div>
               )}
@@ -417,7 +422,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
             <EmptyState
               icon={NotebookPen}
               title="Select or create a note"
-              description="Capture ideas, study summaries, or meeting takeaways and link them with AI."
+              description="Capture ideas, study summaries, or meeting takeaways and connect them with AI."
               action={
                 <Button onClick={() => void createNewNote()}>
                   <Plus className="h-4 w-4" /> Create Note
@@ -426,12 +431,12 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
             />
           ) : (
             <Card>
-              <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.07]">
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)]">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     size="sm"
-                    variant={pinned ? 'cyan' : 'outline'}
+                    variant={pinned ? 'secondary' : 'outline'}
                     onClick={() => setPinned((p) => !p)}
                   >
                     <Pin className="h-3.5 w-3.5" /> {pinned ? 'Pinned' : 'Pin'}
@@ -448,7 +453,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                         {aiBusy === 'summarize' ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+                          <Sparkles className="h-3.5 w-3.5 text-[var(--primary)]" />
                         )}
                         Summarize
                       </Button>
@@ -462,7 +467,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                         {aiBusy === 'extract_tasks' ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <ListChecks className="h-3.5 w-3.5 text-blue-400" />
+                          <ListChecks className="h-3.5 w-3.5 text-[var(--primary)]" />
                         )}
                         Extract Tasks
                       </Button>
@@ -476,7 +481,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                         {aiBusy === 'connect_notes' ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Link2 className="h-3.5 w-3.5 text-violet-400" />
+                          <Link2 className="h-3.5 w-3.5 text-[#C6A36B]" />
                         )}
                         Connect Related
                       </Button>
@@ -492,10 +497,14 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={() => void deleteActiveNote()}
                     aria-label="Delete note"
+                    onClick={() => {
+                      if (window.confirm(`Delete note "${activeNote.title}"?`)) {
+                        void deleteActiveNote();
+                      }
+                    }}
                   >
-                    <Trash2 className="h-4 w-4 text-red-400" />
+                    <Trash2 className="h-4 w-4 text-[var(--danger)]" />
                   </Button>
                 </div>
               </CardHeader>
@@ -519,7 +528,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                   <Input
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder="architecture, q4, research"
+                    placeholder="strategy, study, ideas"
                   />
                 </div>
 
@@ -534,28 +543,31 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                 </div>
 
                 {activeNote.ai_summary && (
-                  <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/[0.05] p-3.5 space-y-1">
-                    <p className="text-[11px] font-semibold text-cyan-300 flex items-center gap-1.5">
+                  <div className="rounded-xl border border-[var(--primary)]/25 bg-[var(--secondary)]/55 p-3.5 space-y-1">
+                    <p className="text-[11px] font-semibold text-[var(--primary)] flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5" /> Saved AI Summary
                     </p>
-                    <p className="text-xs text-zinc-200 leading-relaxed">{activeNote.ai_summary}</p>
+                    <p className="text-xs text-[var(--foreground)] leading-relaxed">
+                      {activeNote.ai_summary}
+                    </p>
                   </div>
                 )}
 
                 {extractedTasks.length > 0 && (
-                  <div className="rounded-xl border border-blue-500/25 bg-blue-500/[0.05] p-3.5 space-y-2.5">
-                    <p className="text-xs font-semibold text-blue-300">
-                      Extracted Actionable Tasks (Confirm to Add)
+                  <div className="rounded-xl border border-[var(--primary)]/25 bg-[var(--secondary)]/45 p-3.5 space-y-2.5">
+                    <p className="text-xs font-semibold text-[var(--primary)]">
+                      Extracted Actionable Tasks (Approve to Add)
                     </p>
                     {extractedTasks.map((t, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#080a10] p-2.5 text-xs"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] p-2.5 text-xs"
                       >
                         <div>
-                          <p className="font-medium text-white">{t.title}</p>
-                          <p className="text-[11px] text-zinc-400">
-                            {t.priority} · {t.estimated_minutes}m
+                          <p className="font-medium text-[var(--foreground)]">{t.title}</p>
+                          <p className="text-[11px] text-[var(--muted-foreground)] capitalize">
+                            {t.priority === 'critical' ? 'urgent' : t.priority} ·{' '}
+                            {t.estimated_minutes}m
                           </p>
                         </div>
                         <Button size="sm" onClick={() => void addExtractedTask(t)}>
@@ -568,8 +580,8 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
 
                 {(activeNote.related_note_ids?.length ?? 0) > 0 && (
                   <div className="space-y-2 pt-1">
-                    <p className="text-xs font-medium text-zinc-400 flex items-center gap-1.5">
-                      <Link2 className="h-3.5 w-3.5 text-violet-400" /> Connected Notes
+                    <p className="text-xs font-medium text-[var(--muted-foreground)] flex items-center gap-1.5">
+                      <Link2 className="h-3.5 w-3.5 text-[#C6A36B]" /> Connected Notes
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {activeNote.related_note_ids.map((rid) => {
@@ -578,7 +590,7 @@ export function NotesClient({ geminiConfigured }: { geminiConfigured: boolean })
                         return (
                           <Badge
                             key={rid}
-                            variant="violet"
+                            variant="gold"
                             className="cursor-pointer py-1 px-2.5"
                             onClick={() => applyNoteFields(target)}
                           >

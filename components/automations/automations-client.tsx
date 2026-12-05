@@ -102,32 +102,36 @@ export function AutomationsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">Smart Automations</h1>
-        <p className="text-xs text-zinc-400 mt-1">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)]">
+          Smart Automations
+        </h1>
+        <p className="text-xs text-[var(--muted-foreground)] mt-1">
           Server-scheduled operational workflows for briefings, deadline alerts, overdue tracking,
           and workload rebalancing.
         </p>
       </div>
 
       {/* Scheduler Architecture Banner */}
-      <Card className="border-blue-500/20 bg-blue-500/[0.04]">
+      <Card className="border-[var(--primary)]/20 bg-[var(--secondary)]/45">
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white">
-              <ServerCog className="h-4 w-4 text-cyan-400" />
-              Server-Side Cron Architecture (<code className="text-cyan-300">/api/cron/automations</code>)
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--foreground)]">
+              <ServerCog className="h-4 w-4 text-[var(--primary)]" />
+              Server-Side Cron Architecture (
+              <code className="text-[var(--primary)]">/api/cron/automations</code>)
             </div>
-            <p className="text-xs text-zinc-400">
-              Configured via <code className="text-zinc-200">vercel.json</code> hourly cron and
-              optional Supabase <code className="text-zinc-200">pg_cron</code> migration—never fake
-              client-side timers.
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Configured via <code className="text-[var(--foreground)] font-medium">vercel.json</code>{' '}
+              hourly cron and optional Supabase{' '}
+              <code className="text-[var(--foreground)] font-medium">pg_cron</code> migration—never
+              fragile client-side timers.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <Badge variant={serviceRoleConfigured ? 'emerald' : 'amber'}>
               {serviceRoleConfigured ? 'Service Role Ready' : 'Service Role Missing'}
             </Badge>
-            <Badge variant={cronConfigured ? 'cyan' : 'neutral'}>
+            <Badge variant={cronConfigured ? 'gold' : 'neutral'}>
               {cronConfigured ? 'CRON_SECRET Set' : 'CRON_SECRET Optional'}
             </Badge>
           </div>
@@ -140,12 +144,12 @@ export function AutomationsClient({
             <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Workflow className="h-4 w-4 text-blue-400" />
+                  <Workflow className="h-4 w-4 text-[var(--primary)]" />
                   <CardTitle className="text-base">{auto.name}</CardTitle>
                   <Badge variant={auto.enabled ? 'emerald' : 'neutral'}>
                     {auto.enabled ? 'Enabled' : 'Paused'}
                   </Badge>
-                  <Badge variant="violet" className="font-mono">
+                  <Badge variant="gold" className="font-mono">
                     <Clock className="h-3 w-3" /> {auto.schedule_cron}
                   </Badge>
                 </div>
@@ -176,20 +180,20 @@ export function AutomationsClient({
 
             {auto.last_run_at && (
               <CardContent className="pt-0">
-                <div className="rounded-xl border border-white/[0.06] bg-[#080a10] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     {auto.last_run_status === 'success' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)] shrink-0" />
                     ) : auto.last_run_status === 'error' ? (
-                      <AlertCircle className="h-3.5 w-3.5 text-red-400 shrink-0" />
+                      <AlertCircle className="h-3.5 w-3.5 text-[var(--danger)] shrink-0" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <Sparkles className="h-3.5 w-3.5 text-[#C6A36B] shrink-0" />
                     )}
-                    <span className="text-zinc-300 truncate">
+                    <span className="text-[var(--foreground)] truncate">
                       {auto.last_run_output || 'Completed'}
                     </span>
                   </div>
-                  <span className="text-[11px] text-zinc-500 flex items-center gap-1 shrink-0">
+                  <span className="text-[11px] text-[var(--muted-foreground)] flex items-center gap-1 shrink-0">
                     <Activity className="h-3 w-3" /> Last run {formatRelativeTime(auto.last_run_at)}
                   </span>
                 </div>

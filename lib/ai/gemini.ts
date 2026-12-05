@@ -1,8 +1,16 @@
 import 'server-only';
-import { GoogleGenAI, type Schema } from '@google/genai';
+import {
+  GoogleGenAI,
+  type ContentListUnion,
+  type GenerateContentConfig,
+  type GenerateContentResponse,
+  type Schema,
+} from '@google/genai';
 import { isGeminiConfigured } from '@/lib/env';
 
-export const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+export const PRIMARY_GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+export const FALLBACK_GEMINI_MODEL =
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
 export function getGeminiClient(): GoogleGenAI {
   if (!isGeminiConfigured()) {
@@ -11,25 +19,106 @@ export function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 }
 
+function getHttpStatus(error: unknown): number | null {
+  if (typeof error === 'object' && error !== null) {
+    const record = error as Record<string, unknown>;
+    if (typeof record.status === 'number') return record.status;
+    if (typeof record.code === 'number') return record.code;
+  }
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  if (/\b404\b|not found|no longer available/i.test(msg)) return 404;
+  if (/\b429\b|rate limit|quota|resource exhausted/i.test(msg)) return 429;
+  if (/\b503\b|unavailable|overloaded/i.test(msg)) return 503;
+  if (/\b500\b|internal error/i.test(msg)) return 500;
+  if (/\b401\b|\b403\b|api key|permission/i.test(msg)) return 401;
+  return null;
+}
+
+function isRetryableOrFallbackError(error: unknown): boolean {
+  const status = getHttpStatus(error);
+  return status === 404 || status === 429 || status === 500 || status === 502 || status === 503;
+}
+
+async function sleep(ms: number) {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function generateContentWithFallback({
+  contents,
+  config,
+}: {
+  contents: ContentListUnion;
+  config?: GenerateContentConfig;
+}): Promise<{ response: GenerateContentResponse; modelUsed: string }> {
+  const ai = getGeminiClient();
+
+  const candidates = Array.from(new Set([PRIMARY_GEMINI_MODEL, FALLBACK_GEMINI_MODEL])).filter(
+    Boolean
+  );
+
+  // Strip deprecated sampling parameters for Gemini 3.5+ / 3.8 compatibility
+  const cleanConfig: GenerateContentConfig | undefined = config
+    ? {
+        systemInstruction: config.systemInstruction,
+        tools: config.tools,
+        toolConfig: config.toolConfig,
+        responseMimeType: config.responseMimeType,
+        responseSchema: config.responseSchema,
+      }
+    : undefined;
+
+  let lastError: unknown;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents,
+          config: cleanConfig,
+        });
+        return { response, modelUsed: model };
+      } catch (err) {
+        lastError = err;
+        const status = getHttpStatus(err);
+
+        // Auth/bad-request issues won't succeed on retry or fallback
+        if (status === 401 || status === 403) {
+          throw err;
+        }
+
+        // On transient rate-limit / server hiccup on first attempt, retry after brief backoff
+        if ((status === 429 || status === 503 || status === 500) && attempt === 0) {
+          await sleep(600);
+          continue;
+        }
+
+        // If 404 or still failing, break inner loop and try fallback model if available
+        if (isRetryableOrFallbackError(err)) {
+          break;
+        }
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export async function generateStructuredJson<T>({
   systemInstruction,
   prompt,
   responseSchema,
-  temperature = 0.2,
 }: {
   systemInstruction: string;
   prompt: string;
   responseSchema: Schema;
-  temperature?: number;
 }): Promise<T> {
-  const ai = getGeminiClient();
-
-  const response = await ai.models.generateContent({
-    model: DEFAULT_GEMINI_MODEL,
+  const { response } = await generateContentWithFallback({
     contents: prompt,
     config: {
       systemInstruction,
-      temperature,
       responseMimeType: 'application/json',
       responseSchema,
     },
@@ -37,10 +126,14 @@ export async function generateStructuredJson<T>({
 
   const text = response.text?.trim();
   if (!text) {
-    throw new Error('Gemini returned an empty structured response.');
+    throw new Error('EMPTY_AI_RESPONSE');
   }
 
-  return JSON.parse(text) as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error('INVALID_AI_RESPONSE');
+  }
 }
 
 export function normalizeGeminiError(error: unknown): {
@@ -48,19 +141,66 @@ export function normalizeGeminiError(error: unknown): {
   message: string;
   status: number;
 } {
-  if (error instanceof Error && error.message === 'GEMINI_NOT_CONFIGURED') {
+  if (error instanceof Error) {
+    if (error.message === 'GEMINI_NOT_CONFIGURED') {
+      return {
+        code: 'AI_NOT_CONFIGURED',
+        message:
+          'Google Gemini is not configured yet. Add GEMINI_API_KEY in .env.local or your Vercel Environment Variables.',
+        status: 503,
+      };
+    }
+    if (error.message === 'EMPTY_AI_RESPONSE' || error.message === 'INVALID_AI_RESPONSE') {
+      return {
+        code: error.message,
+        message: 'CARATS AI returned an unexpected response format. Please retry your request.',
+        status: 502,
+      };
+    }
+  }
+
+  const httpStatus = getHttpStatus(error);
+
+  if (httpStatus === 401 || httpStatus === 403) {
     return {
-      code: 'AI_NOT_CONFIGURED',
+      code: 'AI_AUTH_ERROR',
       message:
-        'GEMINI_API_KEY is not configured. Add your Google Gemini API key to .env.local or Vercel Environment Variables.',
+        'Your Gemini API key could not be authenticated. Verify GEMINI_API_KEY in server environment settings.',
       status: 503,
     };
   }
 
-  const msg = error instanceof Error ? error.message : 'Unexpected AI service error';
+  if (httpStatus === 429) {
+    return {
+      code: 'AI_RATE_LIMITED',
+      message:
+        'CARATS AI is temporarily busy due to Gemini rate limits. Please wait a few seconds and retry.',
+      status: 429,
+    };
+  }
+
+  if (httpStatus === 404) {
+    return {
+      code: 'AI_MODEL_UNAVAILABLE',
+      message:
+        'The configured Gemini model could not be reached. Ensure GEMINI_MODEL is set to gemini-3.8-flash or gemini-3.5-flash-lite.',
+      status: 503,
+    };
+  }
+
+  if (httpStatus === 503 || httpStatus === 500 || httpStatus === 502) {
+    return {
+      code: 'AI_TEMPORARY_UNAVAILABLE',
+      message:
+        'Google Gemini is temporarily unavailable. Please try again in a moment.',
+      status: 503,
+    };
+  }
+
   return {
     code: 'AI_SERVICE_ERROR',
-    message: msg,
+    message:
+      'Unable to complete your AI request right now. Please check your prompt and try again.',
     status: 500,
   };
 }

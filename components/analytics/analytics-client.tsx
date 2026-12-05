@@ -47,11 +47,11 @@ interface AnalyticsPayload {
 }
 
 const tooltipStyle = {
-  backgroundColor: '#0c101a',
-  border: '1px solid rgba(255,255,255,0.12)',
+  backgroundColor: '#260D17',
+  border: '1px solid rgba(198,163,107,0.35)',
   borderRadius: '12px',
   fontSize: '12px',
-  color: '#f4f6fb',
+  color: '#F8F3EF',
 };
 
 export function AnalyticsClient() {
@@ -108,16 +108,15 @@ export function AnalyticsClient() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--foreground)]">
             Productivity Analytics
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Live metrics computed directly from your PostgreSQL tasks, calendar events, and
-            projects.
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">
+            Live metrics computed from your workspace tasks, calendar blocks, and projects.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#0b0e15] p-1 self-start">
+        <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-1 self-start">
           {([7, 14, 30] as const).map((d) => (
             <Button
               key={d}
@@ -136,13 +135,13 @@ export function AnalyticsClient() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Completion Percentage</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <span className="text-xs text-[var(--muted-foreground)]">Completion Rate</span>
+              <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white tabular-nums">
+            <p className="mt-2 font-display text-3xl font-semibold text-[var(--foreground)] tabular-nums">
               {data?.summary.completionPercentage ?? 0}%
             </p>
-            <p className="mt-1 text-[11px] text-zinc-500">
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
               {data?.summary.completedTasks ?? 0} / {data?.summary.totalTasks ?? 0} tasks done
             </p>
           </CardContent>
@@ -151,39 +150,45 @@ export function AnalyticsClient() {
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Weekly Productivity Score</span>
-              <TrendingUp className="h-4 w-4 text-cyan-400" />
+              <span className="text-xs text-[var(--muted-foreground)]">Weekly Productivity</span>
+              <TrendingUp className="h-4 w-4 text-[#C6A36B]" />
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white tabular-nums">
+            <p className="mt-2 font-display text-3xl font-semibold text-[var(--foreground)] tabular-nums">
               {data?.summary.weeklyScore ?? 0}%
             </p>
-            <p className="mt-1 text-[11px] text-zinc-500">Weighted completion & on-time score</p>
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              Weighted completion &amp; on-time score
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Overdue Task Rate</span>
-              <AlertCircle className="h-4 w-4 text-red-400" />
+              <span className="text-xs text-[var(--muted-foreground)]">Overdue Task Rate</span>
+              <AlertCircle className="h-4 w-4 text-[var(--danger)]" />
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white tabular-nums">
+            <p className="mt-2 font-display text-3xl font-semibold text-[var(--foreground)] tabular-nums">
               {data?.summary.overdueCount ?? 0} ({data?.summary.overdueRate ?? 0}%)
             </p>
-            <p className="mt-1 text-[11px] text-zinc-500">Open tasks past due date</p>
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              Open tasks past due date
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Active Projects & Blocks</span>
-              <FolderKanban className="h-4 w-4 text-violet-400" />
+              <span className="text-xs text-[var(--muted-foreground)]">Projects &amp; Blocks</span>
+              <FolderKanban className="h-4 w-4 text-[var(--primary)]" />
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white tabular-nums">
+            <p className="mt-2 font-display text-3xl font-semibold text-[var(--foreground)] tabular-nums">
               {data?.summary.activeProjectsCount ?? 0} / {data?.summary.scheduledEventsCount ?? 0}
             </p>
-            <p className="mt-1 text-[11px] text-zinc-500">Projects / Calendar blocks</p>
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              Projects / Calendar blocks
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -192,7 +197,7 @@ export function AnalyticsClient() {
         <EmptyState
           icon={BarChart3}
           title="No analytics data recorded yet"
-          description="Create and complete tasks or projects in CARATS to populate real productivity charts."
+          description="Create and complete tasks or projects in CARATS to view productivity trends."
         />
       ) : (
         <div className="grid lg:grid-cols-2 gap-6">
@@ -207,19 +212,19 @@ export function AnalyticsClient() {
                 <AreaChart data={data?.dailyCompletion ?? []}>
                   <defs>
                     <linearGradient id="completedGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.5} />
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#821E3B" stopOpacity={0.45} />
+                      <stop offset="95%" stopColor="#821E3B" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="#667085" fontSize={11} />
-                  <YAxis stroke="#667085" fontSize={11} allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(182,106,124,0.18)" />
+                  <XAxis dataKey="date" stroke="#7A5A63" fontSize={11} />
+                  <YAxis stroke="#7A5A63" fontSize={11} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Area
                     type="monotone"
                     dataKey="completed"
                     name="Completed"
-                    stroke="#3b82f6"
+                    stroke="#821E3B"
                     fillOpacity={1}
                     fill="url(#completedGrad)"
                   />
@@ -227,9 +232,9 @@ export function AnalyticsClient() {
                     type="monotone"
                     dataKey="created"
                     name="Created"
-                    stroke="#8b5cf6"
-                    fillOpacity={0.15}
-                    fill="#8b5cf6"
+                    stroke="#C6A36B"
+                    fillOpacity={0.18}
+                    fill="#C6A36B"
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -245,17 +250,17 @@ export function AnalyticsClient() {
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data?.weeklyTrends ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="week" stroke="#667085" fontSize={11} />
-                  <YAxis stroke="#667085" fontSize={11} domain={[0, 100]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(182,106,124,0.18)" />
+                  <XAxis dataKey="week" stroke="#7A5A63" fontSize={11} />
+                  <YAxis stroke="#7A5A63" fontSize={11} domain={[0, 100]} />
                   <Tooltip contentStyle={tooltipStyle} />
                   <Line
                     type="monotone"
                     dataKey="score"
                     name="Score (%)"
-                    stroke="#22d3ee"
+                    stroke="#541326"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#22d3ee' }}
+                    dot={{ r: 4, fill: '#C6A36B' }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -271,11 +276,11 @@ export function AnalyticsClient() {
             <CardContent className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data?.timePerCategory ?? []}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="category" stroke="#667085" fontSize={11} />
-                  <YAxis stroke="#667085" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(182,106,124,0.18)" />
+                  <XAxis dataKey="category" stroke="#7A5A63" fontSize={11} />
+                  <YAxis stroke="#7A5A63" fontSize={11} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="hours" name="Hours" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="hours" name="Hours" fill="#821E3B" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -284,12 +289,12 @@ export function AnalyticsClient() {
           {/* Status & Overdue Breakdown + Project Progress */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Task Status & Overdue Distribution</CardTitle>
+              <CardTitle className="text-sm">Task Status &amp; Overdue Distribution</CardTitle>
               <CardDescription>Current backlog health</CardDescription>
             </CardHeader>
             <CardContent className="h-72 flex items-center justify-center">
               {(data?.statusBreakdown.length ?? 0) === 0 ? (
-                <p className="text-xs text-zinc-500">No tasks recorded.</p>
+                <p className="text-xs text-[var(--muted-foreground)]">No tasks recorded.</p>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -323,17 +328,22 @@ export function AnalyticsClient() {
               <CardContent className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data?.projectProgress ?? []} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                    <XAxis type="number" domain={[0, 100]} stroke="#667085" fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(182,106,124,0.18)" />
+                    <XAxis type="number" domain={[0, 100]} stroke="#7A5A63" fontSize={11} />
                     <YAxis
                       type="category"
                       dataKey="name"
                       width={130}
-                      stroke="#98a2b3"
+                      stroke="#7A5A63"
                       fontSize={11}
                     />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="progress" name="Progress (%)" fill="#3b82f6" radius={[0, 6, 6, 0]} />
+                    <Bar
+                      dataKey="progress"
+                      name="Progress (%)"
+                      fill="#541326"
+                      radius={[0, 6, 6, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>

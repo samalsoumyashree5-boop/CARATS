@@ -22,12 +22,12 @@ export async function POST(request: Request) {
 
     const result = await generateStructuredJson<{
       category: string;
-      priority: 'low' | 'medium' | 'high' | 'critical';
+      priority: 'low' | 'medium' | 'high' | 'urgent';
       estimated_minutes: number;
       subtasks: string[];
     }>({
       systemInstruction:
-        'You are CARATS AI Task Strategist. Given a task title and description, suggest the best category, priority level (low, medium, high, or critical), realistic duration in minutes (15 to 240), and 3-5 concrete subtasks.',
+        'You are CARATS AI Task Strategist. Given a task title and description, suggest the best category, priority level (low, medium, high, or urgent), realistic duration in minutes (15 to 240), and 3-5 concrete subtasks.',
       prompt: `Task Title: ${parsed.data.title}\nDescription: ${parsed.data.description || '(none)'}`,
       responseSchema: {
         type: Type.OBJECT,
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       },
     });
 
-    const validPriorities = ['low', 'medium', 'high', 'critical'] as const;
+    const validPriorities = ['low', 'medium', 'high', 'urgent'] as const;
     const priority = validPriorities.includes(result.priority) ? result.priority : 'medium';
 
     return NextResponse.json({

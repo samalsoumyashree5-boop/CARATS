@@ -82,9 +82,9 @@ function LoginFormInner() {
       {displayedError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
+          className="flex items-start gap-2.5 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3.5 py-2.5 text-xs text-[var(--danger)]"
         >
-          <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{displayedError}</span>
         </div>
       )}
@@ -96,11 +96,11 @@ function LoginFormInner() {
       />
 
       <div className="relative flex items-center py-0.5">
-        <div className="flex-grow border-t border-white/[0.08]" />
-        <span className="mx-3 shrink text-[11px] uppercase tracking-wider text-zinc-500">
+        <div className="flex-grow border-t border-[var(--border)]" />
+        <span className="mx-3 shrink text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">
           or continue with email
         </span>
-        <div className="flex-grow border-t border-white/[0.08]" />
+        <div className="flex-grow border-t border-[var(--border)]" />
       </div>
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -109,13 +109,13 @@ function LoginFormInner() {
           <Input
             id="email"
             type="email"
-            placeholder="alex@company.com"
+            placeholder="you@domain.com"
             autoComplete="email"
             disabled={busy}
             {...form.register('email')}
           />
           {form.formState.errors.email && (
-            <p className="text-xs text-red-400">{form.formState.errors.email.message}</p>
+            <p className="text-xs text-[var(--danger)]">{form.formState.errors.email.message}</p>
           )}
         </div>
 
@@ -124,7 +124,7 @@ function LoginFormInner() {
             <Label htmlFor="password">Password</Label>
             <Link
               href="/forgot-password"
-              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+              className="text-xs font-medium text-[var(--primary)] hover:underline transition-colors"
             >
               Forgot password?
             </Link>
@@ -138,7 +138,7 @@ function LoginFormInner() {
             {...form.register('password')}
           />
           {form.formState.errors.password && (
-            <p className="text-xs text-red-400">{form.formState.errors.password.message}</p>
+            <p className="text-xs text-[var(--danger)]">{form.formState.errors.password.message}</p>
           )}
         </div>
 
@@ -151,9 +151,9 @@ function LoginFormInner() {
           Sign In to Workspace
         </Button>
 
-        <p className="text-center text-xs text-zinc-400 pt-1">
+        <p className="text-center text-xs text-[var(--muted-foreground)] pt-1">
           Don&apos;t have an account?{' '}
-          <Link href="/signup" className="text-blue-400 hover:text-blue-300 font-medium">
+          <Link href="/signup" className="text-[var(--primary)] hover:underline font-semibold">
             Create your workspace
           </Link>
         </p>
@@ -164,7 +164,7 @@ function LoginFormInner() {
 
 export function LoginForm() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-white/5" />}>
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-[var(--secondary)]" />}>
       <LoginFormInner />
     </Suspense>
   );

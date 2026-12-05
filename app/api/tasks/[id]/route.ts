@@ -27,13 +27,25 @@ export async function PATCH(
         parsed.data.status === 'completed' ? new Date().toISOString() : null;
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('tasks')
       .update(updates)
       .eq('id', id)
       .eq('user_id', user.id)
       .select('*, project:projects(id, name, color)')
       .single();
+
+    if (error?.code === '23514' && updates.priority === 'urgent') {
+      const retry = await supabase
+        .from('tasks')
+        .update({ ...updates, priority: 'critical' })
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .select('*, project:projects(id, name, color)')
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error || !data) {
       return NextResponse.json(

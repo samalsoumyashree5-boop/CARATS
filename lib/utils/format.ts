@@ -80,11 +80,19 @@ export function detectEventConflicts(events: CalendarEvent[]): Array<[CalendarEv
 }
 
 export const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
+  urgent: 4,
   critical: 4,
   high: 3,
   medium: 2,
   low: 1,
 };
+
+export function formatPriorityLabel(priority: TaskPriority | string): string {
+  if (priority === 'critical' || priority === 'urgent') return 'Urgent';
+  if (priority === 'high') return 'High';
+  if (priority === 'medium') return 'Medium';
+  return 'Low';
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';

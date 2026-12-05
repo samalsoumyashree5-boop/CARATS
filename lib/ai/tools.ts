@@ -97,7 +97,7 @@ export const caratsFunctionDeclarations: FunctionDeclaration[] = [
         },
         priority: {
           type: Type.STRING,
-          description: 'One of: low, medium, high, critical',
+          description: 'One of: low, medium, high, urgent',
         },
         category: { type: Type.STRING, description: 'Category such as Engineering, Study, Health, Finance, Ops' },
         estimated_minutes: {

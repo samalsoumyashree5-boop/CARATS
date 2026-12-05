@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { Type } from '@google/genai';
 import { z } from 'zod';
 import { getAuthenticatedContext } from '@/lib/supabase/auth';
-import { DEFAULT_GEMINI_MODEL, generateStructuredJson, getGeminiClient, normalizeGeminiError } from '@/lib/ai/gemini';
+import {
+  generateContentWithFallback,
+  generateStructuredJson,
+  normalizeGeminiError,
+} from '@/lib/ai/gemini';
 
 const noteAiSchema = z.object({
   action: z.enum(['summarize', 'extract_tasks', 'connect_notes', 'ask_kb']),
@@ -34,14 +38,11 @@ export async function POST(request: Request) {
         .eq('user_id', user.id)
         .limit(40);
 
-      const ai = getGeminiClient();
-      const response = await ai.models.generateContent({
-        model: DEFAULT_GEMINI_MODEL,
+      const { response } = await generateContentWithFallback({
         contents: `Question: ${question}\n\nUser Notes:\n${JSON.stringify(notes ?? [])}`,
         config: {
           systemInstruction:
             'Answer strictly based on the provided user notes. Cite note titles when answering. If the notes do not contain the answer, say so clearly.',
-          temperature: 0.2,
         },
       });
 

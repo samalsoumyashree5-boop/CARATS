@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils/cn';
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('animate-pulse rounded-xl bg-white/[0.06]', className)}
+      className={cn('animate-pulse rounded-xl bg-[var(--bg-muted)]', className)}
       {...props}
     />
   );

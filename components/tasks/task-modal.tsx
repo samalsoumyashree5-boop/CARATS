@@ -91,16 +91,16 @@ function TaskModalForm({
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(createTaskSchema),
     defaultValues: task
-      ? {
-          title: task.title,
-          description: task.description || '',
-          due_date: task.due_date ? new Date(task.due_date).toISOString().slice(0, 16) : '',
-          priority: task.priority,
-          status: task.status,
-          category: task.category || 'General',
-          estimated_minutes: task.estimated_minutes || 30,
-          project_id: task.project_id,
-        }
+        ? {
+            title: task.title,
+            description: task.description || '',
+            due_date: task.due_date ? new Date(task.due_date).toISOString().slice(0, 16) : '',
+            priority: task.priority === 'critical' ? 'urgent' : task.priority,
+            status: task.status,
+            category: task.category || 'General',
+            estimated_minutes: task.estimated_minutes || 30,
+            project_id: task.project_id,
+          }
       : {
           title: '',
           description: '',
@@ -206,7 +206,7 @@ function TaskModalForm({
                 <Button
                   type="button"
                   size="sm"
-                  variant="cyan"
+                  variant="secondary"
                   onClick={runAiAssist}
                   disabled={aiBusy}
                   className="h-7 px-2.5 text-[11px]"
@@ -216,17 +216,19 @@ function TaskModalForm({
                   ) : (
                     <Sparkles className="h-3 w-3" />
                   )}
-                  AI Auto-Fill & Subtasks
+                  AI Auto-Fill &amp; Subtasks
                 </Button>
               )}
             </div>
             <Input
               id="task-title"
-              placeholder="Prepare database indexing benchmark"
+              placeholder="Prepare architecture milestone & review"
               {...form.register('title')}
             />
             {form.formState.errors.title && (
-              <p className="text-xs text-red-400">{form.formState.errors.title.message}</p>
+              <p className="text-xs text-[var(--danger)]">
+                {form.formState.errors.title.message}
+              </p>
             )}
           </div>
 
@@ -234,7 +236,7 @@ function TaskModalForm({
             <Label htmlFor="task-desc">Description</Label>
             <Textarea
               id="task-desc"
-              placeholder="Acceptance criteria, links, or notes..."
+              placeholder="Notes, links, or checklist details..."
               {...form.register('description')}
             />
           </div>
@@ -253,7 +255,7 @@ function TaskModalForm({
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="critical">Critical</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -290,7 +292,7 @@ function TaskModalForm({
           <div className="grid sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="task-cat">Category</Label>
-              <Input id="task-cat" placeholder="Engineering" {...form.register('category')} />
+              <Input id="task-cat" placeholder="General" {...form.register('category')} />
             </div>
 
             <div className="space-y-1.5">
@@ -320,13 +322,13 @@ function TaskModalForm({
           </div>
 
           {/* Subtasks */}
-          <div className="space-y-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
+          <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3">
             <Label>Subtasks ({subtasks.length})</Label>
             <div className="flex gap-2">
               <Input
                 value={newSubtaskTitle}
                 onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                placeholder="Add a subtask step..."
+                placeholder="Add a step..."
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -343,7 +345,7 @@ function TaskModalForm({
                 {subtasks.map((st) => (
                   <div
                     key={st.id}
-                    className="flex items-center justify-between rounded-lg bg-[#080a10] px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-2.5 py-1.5 text-xs"
                   >
                     <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
                       <input
@@ -357,14 +359,20 @@ function TaskModalForm({
                           )
                         }
                       />
-                      <span className={st.completed ? 'line-through text-zinc-500 truncate' : 'text-zinc-200 truncate'}>
+                      <span
+                        className={
+                          st.completed
+                            ? 'line-through text-[var(--muted-foreground)] truncate'
+                            : 'text-[var(--foreground)] truncate'
+                        }
+                      >
                         {st.title}
                       </span>
                     </label>
                     <button
                       type="button"
                       onClick={() => setSubtasks((prev) => prev.filter((x) => x.id !== st.id))}
-                      className="text-zinc-500 hover:text-red-400 ml-2 cursor-pointer"
+                      className="text-[var(--muted-foreground)] hover:text-[var(--danger)] ml-2 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

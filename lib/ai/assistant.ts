@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Content, FunctionCall } from '@google/genai';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_GEMINI_MODEL, getGeminiClient } from '@/lib/ai/gemini';
+import { generateContentWithFallback } from '@/lib/ai/gemini';
 import { buildAssistantSystemPrompt, type WorkspaceSnapshot } from '@/lib/ai/prompts';
 import { caratsFunctionDeclarations, READ_ONLY_TOOLS } from '@/lib/ai/tools';
 import { functionCallsToProposedActions } from '@/lib/ai/action-parser';
@@ -89,7 +89,10 @@ async function runReadOnlyTool(
       return { projects: data ?? [] };
     }
     case 'search_notes': {
-      let query = supabase.from('notes').select('id, title, folder, tags, content, ai_summary').eq('user_id', userId);
+      let query = supabase
+        .from('notes')
+        .select('id, title, folder, tags, content, ai_summary')
+        .eq('user_id', userId);
       if (typeof args.folder === 'string') query = query.eq('folder', args.folder);
       if (typeof args.query === 'string' && args.query.trim()) {
         query = query.or(`title.ilike.%${args.query}%,content.ilike.%${args.query}%`);
@@ -126,37 +129,42 @@ export async function runOperationsAssistant({
 }): Promise<{
   reply: string;
   proposedActions: ProposedAction[];
+  modelUsed: string;
 }> {
   const snapshot = await loadWorkspaceSnapshot(supabase, userId);
   const systemInstruction = buildAssistantSystemPrompt(snapshot);
-  const ai = getGeminiClient();
+
+  const sanitizedHistory = history
+    .slice(-12)
+    .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
+    .map((m) => ({
+      role: m.role === 'assistant' ? ('model' as const) : ('user' as const),
+      parts: [{ text: m.content.trim() }],
+    }));
 
   const contents: Content[] = [
-    ...history.slice(-12).map((m) => ({
-      role: m.role === 'assistant' ? ('model' as const) : ('user' as const),
-      parts: [{ text: m.content }],
-    })),
+    ...sanitizedHistory,
     {
       role: 'user' as const,
-      parts: [{ text: userMessage }],
+      parts: [{ text: userMessage.trim() }],
     },
   ];
 
   const allProposedCalls: FunctionCall[] = [];
   let finalReply = '';
+  let lastModelUsed = '';
 
-  // Allow up to 3 read-tool resolution rounds before returning reply + any proposed mutating actions
+  // Allow up to 3 read-tool resolution rounds before returning reply + proposed mutating actions
   for (let hop = 0; hop < 3; hop++) {
-    const response = await ai.models.generateContent({
-      model: DEFAULT_GEMINI_MODEL,
+    const { response, modelUsed } = await generateContentWithFallback({
       contents,
       config: {
         systemInstruction,
-        temperature: 0.3,
         tools: [{ functionDeclarations: caratsFunctionDeclarations }],
       },
     });
 
+    lastModelUsed = modelUsed;
     const calls = response.functionCalls ?? [];
     const readCalls = calls.filter((c) => c.name && READ_ONLY_TOOLS.has(c.name));
     const mutatingCalls = calls.filter((c) => c.name && !READ_ONLY_TOOLS.has(c.name));
@@ -173,7 +181,6 @@ export async function runOperationsAssistant({
       break;
     }
 
-    // Feed read-only tool outputs back to Gemini for final grounded reasoning
     const modelParts = response.candidates?.[0]?.content?.parts ?? [];
     contents.push({
       role: 'model',
@@ -198,16 +205,19 @@ export async function runOperationsAssistant({
   const proposedActions = functionCallsToProposedActions(allProposedCalls);
 
   if (!finalReply && proposedActions.length > 0) {
-    finalReply = `I prepared ${proposedActions.length} proposed action${proposedActions.length > 1 ? 's' : ''} based on your request and workspace schedule. Review the details below and click Confirm to apply, Edit to adjust parameters, or Cancel.`;
+    finalReply = `I prepared ${proposedActions.length} proposed action${
+      proposedActions.length > 1 ? 's' : ''
+    } based on your request and current tasks. Review the preview below and approve or reject.`;
   }
 
   if (!finalReply) {
     finalReply =
-      'I analyzed your workspace. Let me know what task, schedule block, or goal you would like to coordinate next.';
+      'I reviewed your workspace. Let me know what task, daily plan, or priority breakdown you would like to prepare next.';
   }
 
   return {
     reply: finalReply,
     proposedActions,
+    modelUsed: lastModelUsed,
   };
 }

@@ -20,7 +20,7 @@ const planActionSchema = z.object({
       z.object({
         title: z.string().min(1),
         description: z.string().optional().default(''),
-        priority: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
+        priority: z.enum(['low', 'medium', 'high', 'urgent', 'critical']).default('medium'),
         estimated_minutes: z.number().int().min(5).max(1440).default(45),
         due_date: z.string().nullable().optional(),
       })
@@ -94,7 +94,15 @@ export async function POST(
       }));
 
       if (taskInserts.length > 0) {
-        await supabase.from('tasks').insert(taskInserts);
+        const { error: insertErr } = await supabase.from('tasks').insert(taskInserts);
+        if (insertErr?.code === '23514') {
+          await supabase.from('tasks').insert(
+            taskInserts.map((t) => ({
+              ...t,
+              priority: t.priority === 'urgent' ? 'critical' : t.priority,
+            }))
+          );
+        }
       }
 
       return NextResponse.json({
@@ -111,7 +119,7 @@ export async function POST(
       recommended_tasks: Array<{
         title: string;
         description: string;
-        priority: 'low' | 'medium' | 'high' | 'critical';
+        priority: 'low' | 'medium' | 'high' | 'urgent';
         estimated_minutes: number;
         due_date: string | null;
       }>;

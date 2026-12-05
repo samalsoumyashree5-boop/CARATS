@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
+  AlertCircle,
   Bot,
   KeyRound,
   Loader2,
   MessageSquarePlus,
+  RefreshCw,
   Send,
   Sparkles,
   Trash2,
@@ -24,13 +26,13 @@ import type { Conversation, Message, ProposedAction } from '@/types/database';
 
 const STARTER_COMMANDS = [
   'Plan my day.',
-  'I have an exam in 5 days. Create a preparation schedule.',
-  'Add a task to complete my project by Friday.',
-  'What are my most important tasks?',
-  'I am overloaded today. Rearrange my schedule.',
-  'Summarize my pending work.',
-  'Break this project into smaller tasks.',
-  'Find conflicts in my schedule.',
+  'Create a 5-day study plan for my upcoming exam.',
+  'Add a task to finalize my presentation by Friday.',
+  'What are my most important tasks right now?',
+  'Summarize my pending tasks.',
+  'Break down launching a portfolio project into steps.',
+  'I am overloaded today. Rearrange my priorities.',
+  'Summarize my weekly productivity so far.',
 ];
 
 interface AssistantClientProps {
@@ -47,6 +49,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [loadingConv, setLoadingConv] = useState(false);
+  const [lastError, setLastError] = useState<{ prompt: string; message: string } | null>(null);
   const autoSentPromptRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -62,6 +65,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
 
   const loadMessages = useCallback(async (convId: string) => {
     setLoadingConv(true);
+    setLastError(null);
     try {
       const res = await fetch(`/api/ai/conversations/${convId}`);
       if (res.ok) {
@@ -97,6 +101,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
       }
 
       setSending(true);
+      setLastError(null);
       setInput('');
 
       const optimisticId = `temp-${Date.now()}`;
@@ -119,14 +124,17 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId: convOverride !== undefined ? convOverride || undefined : activeConvId || undefined,
+            conversationId:
+              convOverride !== undefined ? convOverride || undefined : activeConvId || undefined,
             message: trimmed,
           }),
         });
         const json = await res.json();
 
         if (!res.ok) {
-          toast.error(json.message || json.error || 'AI Assistant request failed');
+          const msg = json.message || json.error || 'AI Assistant could not respond right now.';
+          toast.error(msg);
+          setLastError({ prompt: trimmed, message: msg });
           setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
           return;
         }
@@ -139,7 +147,9 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
         ]);
         void loadConversations();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Network error');
+        const msg = err instanceof Error ? err.message : 'Network error connecting to AI.';
+        toast.error(msg);
+        setLastError({ prompt: trimmed, message: msg });
         setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
       } finally {
         setSending(false);
@@ -176,15 +186,13 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
       return;
     }
 
-    setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? json.message : m))
-    );
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? json.message : m)));
 
     if (decision === 'confirm') {
-      toast.success('Approved actions executed in your workspace');
+      toast.success('Approved actions saved to your workspace');
       window.dispatchEvent(new CustomEvent('carats:refresh'));
     } else {
-      toast.info('Proposed actions cancelled');
+      toast.info('Proposed actions dismissed');
     }
   }
 
@@ -203,14 +211,15 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
   function startNewSession() {
     setActiveConvId(null);
     setMessages([]);
+    setLastError(null);
   }
 
   return (
     <div className="grid lg:grid-cols-12 gap-5 h-[calc(100vh-8.5rem)] min-h-[560px]">
       {/* Conversation Sidebar */}
-      <div className="lg:col-span-3 rounded-2xl border border-white/[0.08] bg-[#0b0e15] flex flex-col overflow-hidden">
-        <div className="p-3.5 border-b border-white/[0.07] flex items-center justify-between">
-          <span className="text-xs font-semibold text-white">Sessions</span>
+      <div className="lg:col-span-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] flex flex-col overflow-hidden">
+        <div className="p-3.5 border-b border-[var(--border)] flex items-center justify-between">
+          <span className="text-xs font-semibold text-[var(--foreground)]">Conversations</span>
           <Button size="sm" variant="secondary" onClick={startNewSession}>
             <MessageSquarePlus className="h-3.5 w-3.5" />
             New Chat
@@ -219,18 +228,18 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
 
         <ScrollArea className="flex-1 p-2.5">
           {conversations.length === 0 ? (
-            <p className="text-xs text-zinc-500 p-4 text-center">
-              Start an operations conversation to build history.
+            <p className="text-xs text-[var(--muted-foreground)] p-4 text-center">
+              Start an AI conversation to build your planning history.
             </p>
           ) : (
             <div className="space-y-1">
               {conversations.map((conv) => (
                 <div
                   key={conv.id}
-                  className={`group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors ${
+                  className={`group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors border ${
                     activeConvId === conv.id
-                      ? 'bg-blue-500/15 text-white border border-blue-500/25'
-                      : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200 border border-transparent'
+                      ? 'bg-[var(--primary)]/10 text-[var(--primary)] border-[var(--primary)]/25'
+                      : 'text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] border-transparent'
                   }`}
                 >
                   <button
@@ -239,7 +248,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                     className="flex-1 text-left truncate cursor-pointer"
                   >
                     <p className="truncate font-medium">{conv.title}</p>
-                    <p className="text-[10px] text-zinc-500 mt-0.5">
+                    <p className="text-[10px] opacity-75 mt-0.5">
                       {formatRelativeTime(conv.last_message_at)}
                     </p>
                   </button>
@@ -247,7 +256,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                     type="button"
                     onClick={() => void deleteConversation(conv.id)}
                     aria-label="Delete conversation"
-                    className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-red-400 transition-opacity cursor-pointer"
+                    className="opacity-0 group-hover:opacity-100 p-1 text-[var(--muted-foreground)] hover:text-[var(--danger)] transition-opacity cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -259,21 +268,23 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
       </div>
 
       {/* Main Chat Canvas */}
-      <div className="lg:col-span-9 rounded-2xl border border-white/[0.08] bg-[#0b0e15] flex flex-col overflow-hidden">
+      <div className="lg:col-span-9 rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] flex flex-col overflow-hidden shadow-[0_18px_45px_-30px_rgba(38,13,23,0.18)]">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-5 py-3.5 bg-[var(--surface-2)]/60">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/30 text-blue-300">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--primary)]/12 border border-[var(--primary)]/25 text-[var(--primary)]">
               <Bot className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-white">CARATS AI Operations Assistant</h1>
-              <p className="text-[11px] text-zinc-400">
-                Natural language planning · Function calling · Approval-gated execution
+              <h1 className="font-display text-lg font-semibold text-[var(--foreground)] leading-none">
+                CARATS AI Assistant
+              </h1>
+              <p className="text-[11px] text-[var(--muted-foreground)] mt-1">
+                Workspace-aware planning · Structured breakdowns · Approval-gated execution
               </p>
             </div>
           </div>
-          <Badge variant={geminiConfigured ? 'cyan' : 'amber'}>
+          <Badge variant={geminiConfigured ? 'gold' : 'amber'}>
             <Sparkles className="h-3 w-3" />
             {geminiConfigured ? 'Gemini Connected' : 'GEMINI_API_KEY Missing'}
           </Badge>
@@ -281,15 +292,16 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
 
         {/* Configuration Alert if Gemini isn't configured */}
         {!geminiConfigured && (
-          <div className="m-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="m-4 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-[var(--warning)] flex items-center gap-1.5">
                 <KeyRound className="h-3.5 w-3.5" />
                 Gemini API Key Required
               </p>
-              <p className="text-xs text-zinc-400">
-                CARATS never simulates fake AI responses. Add <code className="text-zinc-200">GEMINI_API_KEY</code>{' '}
-                to <code className="text-zinc-200">.env.local</code> or Vercel to activate live reasoning and tool calling.
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Add <code className="text-[var(--foreground)] font-medium">GEMINI_API_KEY</code>{' '}
+                to <code className="text-[var(--foreground)] font-medium">.env.local</code> or Vercel
+                to enable live AI responses and task proposals.
               </p>
             </div>
             <Button asChild size="sm" variant="outline">
@@ -301,19 +313,19 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
         {/* Messages */}
         <ScrollArea className="flex-1 px-5 py-4">
           {loadingConv ? (
-            <div className="flex items-center justify-center py-20 text-xs text-zinc-400 gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
+            <div className="flex items-center justify-center py-20 text-xs text-[var(--muted-foreground)] gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-[var(--primary)]" />
               Loading conversation...
             </div>
           ) : messages.length === 0 ? (
             <div className="max-w-2xl mx-auto py-8 space-y-6">
               <div className="text-center space-y-2">
-                <h2 className="text-lg font-semibold text-white">
-                  What would you like CARATS to coordinate?
+                <h2 className="font-display text-2xl font-semibold text-[var(--foreground)]">
+                  How can I help organize your day?
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  I read your live tasks, projects, calendar events, notes, and documents—then
-                  propose structured plans for your confirmation.
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Ask questions, plan multi-day goals, or prioritize tasks—and approve changes
+                  before anything saves.
                 </p>
               </div>
 
@@ -322,8 +334,9 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                   <button
                     key={cmd}
                     type="button"
+                    disabled={sending}
                     onClick={() => void sendMessage(cmd)}
-                    className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 text-left text-xs text-zinc-300 hover:border-blue-500/35 hover:bg-blue-500/[0.06] hover:text-white transition-all cursor-pointer"
+                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 px-3.5 py-2.5 text-left text-xs text-[var(--foreground)] hover:border-[var(--primary)]/35 hover:bg-[var(--secondary)]/80 transition-all cursor-pointer disabled:opacity-50"
                   >
                     &ldquo;{cmd}&rdquo;
                   </button>
@@ -348,7 +361,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                     className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     {!isUser && (
-                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-500/15 text-blue-300">
+                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--primary)]/25 bg-[var(--primary)]/12 text-[var(--primary)]">
                         <Bot className="h-3.5 w-3.5" />
                       </div>
                     )}
@@ -357,8 +370,8 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                       <div
                         className={`rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
                           isUser
-                            ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white'
-                            : 'border border-white/[0.08] bg-[#10141f] text-zinc-100'
+                            ? 'bg-gradient-to-r from-[#541326] to-[#821E3B] text-[#F8F3EF] shadow-sm'
+                            : 'border border-[var(--border)] bg-[var(--surface-2)] text-[var(--foreground)]'
                         }`}
                       >
                         {msg.content}
@@ -376,7 +389,7 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
                     </div>
 
                     {isUser && (
-                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-zinc-300">
+                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">
                         <User className="h-3.5 w-3.5" />
                       </div>
                     )}
@@ -386,12 +399,12 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
 
               {sending && (
                 <div className="flex items-center gap-3">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-blue-500/30 bg-blue-500/15 text-blue-300">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--primary)]/25 bg-[var(--primary)]/12 text-[var(--primary)]">
                     <Bot className="h-3.5 w-3.5" />
                   </div>
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#10141f] px-4 py-3 text-xs text-zinc-400 flex items-center gap-2">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" />
-                    Analyzing workspace & preparing structured action plan...
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-xs text-[var(--muted-foreground)] flex items-center gap-2">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--primary)]" />
+                    Thinking through your workspace &amp; preparing a plan...
                   </div>
                 </div>
               )}
@@ -400,18 +413,38 @@ export function AssistantClient({ geminiConfigured }: AssistantClientProps) {
           )}
         </ScrollArea>
 
+        {/* Retry Banner on Failed AI Call */}
+        {lastError && (
+          <div className="mx-4 mb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3.5 py-2.5 text-xs text-[var(--danger)]">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{lastError.message}</span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={sending}
+              onClick={() => void sendMessage(lastError.prompt)}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry Request
+            </Button>
+          </div>
+        )}
+
         {/* Input Bar */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void sendMessage(input);
           }}
-          className="border-t border-white/[0.07] p-3.5 bg-[#080a10] flex items-center gap-2.5"
+          className="border-t border-[var(--border)] p-3.5 bg-[var(--surface-2)]/70 flex items-center gap-2.5"
         >
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask CARATS to plan your day, schedule study hours, check conflicts, or break down a goal..."
+            placeholder="Ask CARATS to plan your day, break down a goal, or organize priorities..."
             disabled={sending || !geminiConfigured}
             className="flex-1"
           />

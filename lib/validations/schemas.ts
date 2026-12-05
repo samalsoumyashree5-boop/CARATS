@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const taskPrioritySchema = z.enum(['low', 'medium', 'high', 'critical']);
+export const taskPrioritySchema = z.enum(['low', 'medium', 'high', 'urgent', 'critical']);
 export const taskStatusSchema = z.enum(['pending', 'in_progress', 'completed']);
 export const projectStatusSchema = z.enum(['planning', 'active', 'on_hold', 'completed', 'archived']);
 
@@ -41,7 +41,7 @@ export const createProjectSchema = z.object({
   deadline: z.string().nullable().optional(),
   status: projectStatusSchema.default('active'),
   progress: z.coerce.number().int().min(0).max(100).default(0),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#3b82f6'),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#541326'),
   milestones: z.array(projectMilestoneSchema).optional().default([]),
 });
 
@@ -55,7 +55,7 @@ export const createEventSchema = z.object({
   all_day: z.boolean().optional().default(false),
   category: z.string().trim().min(1).max(60).default('Focus'),
   location: z.string().max(200).optional().default(''),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#8b5cf6'),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#821E3B'),
   reminder_minutes: z.coerce.number().int().min(0).max(10080).default(15),
   project_id: z.string().uuid().nullable().optional(),
   task_id: z.string().uuid().nullable().optional(),
@@ -87,7 +87,7 @@ export const updateSettingsSchema = z.object({
   role: z.string().trim().max(120).nullable().optional(),
   avatar_url: z.string().url().nullable().optional().or(z.literal('')),
   timezone: z.string().trim().min(1).max(80).optional(),
-  theme: z.enum(['dark', 'midnight', 'system']).optional(),
+  theme: z.enum(['light', 'dark', 'midnight', 'system']).optional(),
   work_start_hour: z.coerce.number().int().min(0).max(23).optional(),
   work_end_hour: z.coerce.number().int().min(0).max(23).optional(),
   preferred_focus_block: z.coerce.number().int().min(15).max(240).optional(),
