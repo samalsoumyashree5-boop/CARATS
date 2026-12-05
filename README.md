@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CARATS — Personal AI Operations Manager
 
-## Getting Started
+> **"One intelligent workspace. Your entire life, under control."**
 
-First, run the development server:
+CARATS is a full-stack SaaS personal AI operations platform built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL + Auth + Storage)**, **Google Gemini API**, **Recharts**, and **Framer Motion**.
+
+---
+
+## Core Capabilities
+
+- **Intelligent Overview Dashboard**: Personalized greeting, live **AI Daily Briefing** grounded in real user data, today's tasks, overdue & upcoming deadlines, calendar events, active projects, weekly productivity score, and notifications.
+- **AI Personal Operations Assistant**: Conversational Gemini command center equipped with structured function declarations (`create_task`, `update_task`, `delete_task`, `create_event`, `create_project`, `generate_daily_plan`, `summarize_document`, `create_note`, plus read tools). State-changing actions are **approval-gated** with **Confirm / Edit / Cancel** controls before touching the database.
+- **Smart Task Management**: Kanban drag-and-drop (`@dnd-kit`), List view, and deadline Calendar view; priority/status filters, search, sorting, subtasks, and Gemini auto-categorization & subtask breakdown.
+- **Smart Calendar**: Monthly, Weekly, and Daily time-blocking views, task deadlines overlay, automatic overlap conflict detection, reminders, and AI conflict-free time-slot recommendation.
+- **Project Management**: Multi-project tracking, milestones, linked task counts, overdue risk flagging, and AI project breakdown & progress synthesis.
+- **Smart Notes & Knowledge Base**: Folder organization, tags, pinning, AI note summarization, task extraction, semantic related-note linking, and Knowledge Base Q&A.
+- **Document Intelligence**: Private PDF & TXT upload to Supabase Storage, server-side PDF text extraction (`unpdf`), AI executive summaries, key insights, deadline extraction, and grounded document Q&A.
+- **Productivity Analytics**: Interactive Recharts dashboards backed by live PostgreSQL aggregations.
+- **Smart Automations**: Morning briefings, deadline alerts, overdue escalations, weekly digests, and workload balance checks triggered via Vercel Cron (`/api/cron/automations`) or Supabase `pg_cron`.
+
+---
+
+## Folder Structure
+
+```text
+app/
+  page.tsx                  # Public SaaS landing page
+  login/ signup/            # Email & password authentication
+  forgot-password/ reset-password/
+  auth/callback/            # Supabase PKCE auth callback
+  dashboard/                # Protected App Router workspace
+    page.tsx                # Overview + AI Daily Briefing
+    tasks/                  # Kanban, List, Calendar Tasks
+    assistant/              # AI Operations Assistant
+    calendar/               # Smart Calendar & Conflict Detection
+    projects/               # Projects & Milestones
+    notes/                  # Smart Notes & Knowledge Base
+    documents/              # PDF/TXT Document Intelligence
+    analytics/              # Recharts Productivity Analytics
+    automations/            # Automated Schedules & Cron
+    settings/               # Profile, Preferences & Diagnostics
+  api/                      # Server-side validated REST & AI API routes
+components/                 # Modular UI & domain components
+lib/
+  ai/                       # Gemini client, prompts, tools, action parser, assistant
+  supabase/                 # SSR, browser, admin clients & auth helpers
+  validations/              # Zod v4 schemas
+  automations/              # Shared automation execution engine
+supabase/migrations/        # PostgreSQL schema, RLS, triggers, storage & cron SQL
+```
+
+---
+
+## Local Installation & Setup
+
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure Environment Variables
+
+Copy `.env.example` to `.env.local` and supply your credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+GEMINI_API_KEY=your-google-gemini-api-key
+```
+
+Recommended for scheduled automations:
+
+```env
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+CRON_SECRET=your-random-cron-secret
+GEMINI_MODEL=gemini-2.5-flash
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+> **Security Note:** `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET` are strictly server-side and never exposed to browser bundles.
+
+### 3. Provision Supabase Database & Storage
+
+Open your Supabase project's **SQL Editor** and execute the two migration files in order:
+
+1. [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) — Creates all 11 tables (`profiles`, `projects`, `tasks`, `events`, `notes`, `documents`, `conversations`, `messages`, `automations`, `notifications`, `user_preferences`), indexes, `updated_at` triggers, Row Level Security (RLS) policies, and new-user provisioning trigger.
+2. [`supabase/migrations/002_storage_and_cron.sql`](supabase/migrations/002_storage_and_cron.sql) — Creates the private `documents` Storage bucket with per-user folder RLS policies and includes an optional `pg_cron` snippet.
+
+In Supabase **Authentication -> URL Configuration**, add:
+- Site URL: `http://localhost:3000` (and your production Vercel URL)
+- Redirect URL: `http://localhost:3000/auth/callback` (and `https://your-domain.vercel.app/auth/callback`)
+
+### 4. Run Locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verification Commands
 
-## Learn More
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying to Vercel via GitHub
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push this repository to a GitHub repository.
+2. Import the repository in **Vercel** (`Add New -> Project`).
+3. Add the environment variables from `.env.example` in **Vercel Project Settings -> Environment Variables**:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `GEMINI_API_KEY`
+   - `CRON_SECRET`
+   - `NEXT_PUBLIC_APP_URL` (your `https://...vercel.app` domain)
+4. Deploy. Vercel automatically detects `vercel.json` and registers the hourly cron job hitting `/api/cron/automations`.
+5. Add `https://<your-vercel-domain>/auth/callback` to Supabase Auth Redirect URLs.
